@@ -26,7 +26,16 @@ class ApiClient {
         handler.next(options);
       },
       onError: (error, handler) {
-        if (error.response?.statusCode == 401) {
+        final path = error.requestOptions.path;
+        final isAuthAttempt = path.contains('/login.php') ||
+            path.contains('/register.php') ||
+            path.contains('/verify_otp.php') ||
+            path.contains('/resend_otp.php') ||
+            path.contains('/forgot_password.php');
+
+        // A 401 while signing in means "wrong email/password", not an
+        // expired session — let the real server message through.
+        if (error.response?.statusCode == 401 && !isAuthAttempt) {
           handler.reject(DioException(
             requestOptions: error.requestOptions,
             error: const UnauthorizedException(),
@@ -71,7 +80,10 @@ class ApiClient {
         e.type == DioExceptionType.unknown) {
       return const NetworkException();
     }
-    final msg = e.response?.data?['message'] as String?;
+    final data = e.response?.data;
+    final msg = data is Map && data['message'] is String
+        ? data['message'] as String
+        : null;
     return AppException(msg ?? e.message ?? 'Something went wrong.');
   }
 }

@@ -31,4 +31,6 @@ class AppConstants {
   static const int    zegoAppId   = 1296784952;
   static const String zegoAppSign =
       '7f7f13b197eb765a6ab68e2e9c984535c17f68f0550ae796dcc578b1338852a6';
+  static const String zegoServerSecret =
+      '5fe544a06761a089ef2491dfa2581e45';
 }

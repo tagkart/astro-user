@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../api/auth_api.dart';
 import '../../core/app_colors.dart';
 import '../../core/app_text_styles.dart';
+import '../../core/pending_registration.dart';
 import '../../widgets/auth_logo.dart';
 
 class SignupScreen extends StatefulWidget {
@@ -36,6 +37,13 @@ class _SignupScreenState extends State<SignupScreen> {
     FocusScope.of(context).unfocus();
     setState(() { _isSubmitting = true; _error = null; });
     try {
+      // Store for OTP resend (server keeps it in OTP payload)
+      PendingRegistration.set(
+        name: _nameCtrl.text.trim(),
+        email: _emailCtrl.text.trim(),
+        password: _passCtrl.text,
+        phone: _phoneCtrl.text.trim(),
+      );
       await AuthApi.instance.register(
         name: _nameCtrl.text.trim(),
         email: _emailCtrl.text.trim(),

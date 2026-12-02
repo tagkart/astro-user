@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../api/chat_api.dart';
 import '../../core/app_colors.dart';
 import '../../core/app_text_styles.dart';
+import '../../core/constants.dart';
 import '../../core/ring_service.dart';
 import '../../models/chat_session.dart';
 import '../../models/message.dart';
@@ -144,8 +146,28 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       builder: (_) => _StartCallSheet(
         session: session,
         onCall: (urgent) async {
+          final nav      = Navigator.of(context);
+          final messenger = ScaffoldMessenger.of(context);
           Navigator.pop(context);
-          context.push('/call', extra: {'urgent': urgent, 'session': session});
+
+          final res = await ChatApi.instance.requestCall(urgent: urgent);
+          if (res['ok'] != true) {
+            final errText = (res['error'] ?? 'Call failed') as String;
+            messenger.showSnackBar(SnackBar(
+              content: Text(errText),
+              backgroundColor: AppColors.danger,
+            ));
+            return;
+          }
+
+          if (!nav.canPop()) return;
+          nav.push('/call', extra: {
+            'urgent': urgent,
+            'session': session,
+            'roomId': (res['room_id'] ?? res['channel']) as String? ?? '',
+            'token': (res['token'] ?? '') as String? ?? '',
+            'appId': (res['app_id'] as num?)?.toInt() ?? AppConstants.zegoAppId,
+          });
         },
       ),
     );
@@ -871,7 +893,7 @@ class _StartChatSheet extends StatelessWidget {
 // ── Start Call bottom sheet ───────────────────────────────────────────────────
 class _StartCallSheet extends StatelessWidget {
   final ChatSession session;
-  final Function(bool urgent) onCall;
+  final Future<void> Function(bool urgent) onCall;
   const _StartCallSheet({required this.session, required this.onCall});
 
   @override

@@ -79,16 +79,11 @@ class ChatApi {
   }
 
   /// Request an audio call.
-  /// [urgent] = true for urgent call when astrologer is offline.
-  /// Returns error message from server or null on success.
-  Future<String?> requestCall({bool urgent = false}) async {
-    try {
-      await ApiClient.instance.post('/request_call.php', data: {
-        'urgent': urgent ? 1 : 0,
-      });
-      return null;
-    } catch (e) {
-      return e.toString();
-    }
+  /// Returns the backend response: { ok, room_id, channel, app_id, token, user_id, status }.
+  Future<Map<String, dynamic>> requestCall({bool urgent = false}) async {
+    final res = await ApiClient.instance.post('/request_call.php', data: {
+      'urgent': urgent ? 1 : 0,
+    });
+    return res.data as Map<String, dynamic>;
   }
 }

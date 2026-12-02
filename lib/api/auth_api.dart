@@ -58,9 +58,19 @@ class AuthApi {
     );
   }
 
-  /// Resend OTP to email
-  Future<void> resendOtp({required String email}) async {
-    await ApiClient.instance.post('/resend_otp.php', data: {'email': email});
+  /// Resend OTP — full registration data needed (stored in OTP payload)
+  Future<void> resendOtp({
+    required String name,
+    required String email,
+    required String password,
+    required String phone,
+  }) async {
+    await ApiClient.instance.post('/resend_otp.php', data: {
+      'name':     name,
+      'email':    email,
+      'password': password,
+      'phone':    phone,
+    });
   }
 
   /// Send forgot-password reset link to email

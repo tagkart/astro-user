@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../api/auth_api.dart';
 import '../../core/app_colors.dart';
 import '../../core/app_text_styles.dart';
+import '../../core/pending_registration.dart';
 import '../../providers/auth_provider.dart';
 
 class VerifyOtpScreen extends ConsumerStatefulWidget {
@@ -80,7 +81,12 @@ class _VerifyOtpScreenState extends ConsumerState<VerifyOtpScreen> {
   Future<void> _resend() async {
     setState(() { _isResending = true; _error = null; });
     try {
-      await AuthApi.instance.resendOtp(email: widget.email);
+      await AuthApi.instance.resendOtp(
+        name: PendingRegistration.name,
+        email: widget.email,
+        password: PendingRegistration.password,
+        phone: PendingRegistration.phone,
+      );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(

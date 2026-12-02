@@ -1,25 +1,36 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/app_colors.dart';
 import '../../core/app_text_styles.dart';
+import '../../core/constants.dart';
 import '../../core/ring_service.dart';
 import '../../models/chat_session.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/home_provider.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// Call Screen — full active call UI (web call, same engine as website)
-// Receives extras: {'urgent': bool, 'session': ChatSession}
+// Call Screen — full active call UI (web call via ZEGO inside a hidden WebView,
+// same engine as the website / admin panel).
+// Receives extras: {'urgent': bool, 'session': ChatSession, 'roomId':..., 'token':..., 'appId':...}
 // ═══════════════════════════════════════════════════════════════════════════════
 class CallScreen extends ConsumerStatefulWidget {
   final bool urgent;
   final ChatSession session;
+  final String? roomId;
+  final String? token;
+  final int? appId;
 
   const CallScreen({
     super.key,
     required this.urgent,
     required this.session,
+    this.roomId,
+    this.token,
+    this.appId,
   });
 
   @override
@@ -34,7 +45,12 @@ class _CallScreenState extends ConsumerState<CallScreen>
   double _charged = 0.0;
   bool _isSpeaker = false;
   bool _isMuted = false;
+  bool _failed = false;
+  String _failedMsg = '';
   Timer? _timer;
+
+  // ── ZEGO web call (hidden WebView) ────────────────────────────────────────
+  WebViewController? _controller;
 
   // ── Pulse animation ──────────────────────────────────────────────────────
   late AnimationController _pulseCtrl;
@@ -73,15 +89,85 @@ class _CallScreenState extends ConsumerState<CallScreen>
       }
     });
 
-    // Simulate connecting → active after 3s
-    // In real app this would be driven by ZEGO/web call engine callback
-    Future.delayed(const Duration(seconds: 3), () {
-      if (mounted) {
-        RingService.instance.stop(); // stop ring once connected
+    // Hidden WebView that runs the ZEGO web call engine (same as website/admin).
+    // The page posts events back over the 'AstroCall' JS channel.
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..addJavaScriptChannel(
+        'AstroCall',
+        onMessageReceived: (JavaScriptMessage message) {
+          _handleRtcMessage(message.message);
+        },
+      )
+      ..loadRequest(Uri.parse(AppConstants.webCallPageUrl));
+
+    _startWebRtc();
+  }
+
+  // ── Start the ZEGO room inside the WebView ───────────────────────────────
+  void _startWebRtc() {
+    final user = ref.read(authProvider).user;
+    final roomId = widget.roomId ?? '';
+    final token = widget.token ?? '';
+    final appId = widget.appId ?? AppConstants.zegoAppId;
+    final userId = user?.id.toString() ?? '0';
+    final userName = user?.name ?? 'User';
+
+    final js = """
+(function(){
+  if (window.appCall && typeof window.appCall.start === 'function') {
+    window.appCall.start({
+      appId: $appId,
+      server: ${AppConstants.zegoServerSecret},
+      roomId: ${jsonEncode(roomId)},
+      token: ${jsonEncode(token)},
+      streamId: ${jsonEncode(roomId)},
+      userId: ${jsonEncode(userId)},
+      userName: ${jsonEncode(userName)}
+    });
+  } else {
+    AstroCall.postMessage(JSON.stringify({type: 'error', data: {message: 'Call engine not ready'}}));
+  }
+})();
+""";
+    final controller = _controller;
+    if (controller != null) {
+      controller.runJavaScript(js);
+    }
+  }
+
+  // ── Handle events pushed from the WebView page ───────────────────────────
+  void _handleRtcMessage(String raw) {
+    if (!mounted) return;
+    Map<String, dynamic> msg = <String, dynamic>{};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) msg = decoded;
+    } catch (_) {
+      return;
+    }
+    final type = (msg['type'] as String? ?? '').toLowerCase();
+    if (type == 'connected') {
+      RingService.instance.stop();
+      if (_phase == CallPhase.connecting && !_failed) {
         setState(() => _phase = CallPhase.active);
         _startTimer();
       }
-    });
+    } else if (type == 'ended' || type == 'remoteLeft') {
+      RingService.instance.stop();
+      _endCall(confirm: false);
+    } else if (type == 'error') {
+      RingService.instance.stop();
+      final data = msg['data'];
+      final msgText =
+          data is Map ? (data['message'] as String? ?? 'Call failed') : 'Call failed';
+      if (mounted) {
+        setState(() {
+          _failed = true;
+          _failedMsg = msgText;
+        });
+      }
+    }
   }
 
   void _startTimer() {
@@ -115,28 +201,38 @@ class _CallScreenState extends ConsumerState<CallScreen>
     return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
-  Future<void> _endCall() async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('End Call?'),
-        content: Text(
-          'Duration: $_timeLabel\nCharged: ₹${_charged.toStringAsFixed(2)}',
+  Future<void> _endCall({bool confirm = true}) async {
+    if (!mounted) return;
+    if (confirm) {
+      final yes = await showDialog<bool>(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: const Text('End Call?'),
+          content: Text(
+            'Duration: $_timeLabel\nCharged: ₹${_charged.toStringAsFixed(2)}',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Continue'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+              child: const Text('End Call'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Continue'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-            child: const Text('End Call'),
-          ),
-        ],
-      ),
-    );
-    if (yes == true && mounted) Navigator.of(context).pop();
+      );
+      if (yes != true) return;
+    }
+    try {
+      final controller = _controller;
+      if (controller != null) {
+        controller.runJavaScript('window.appCall.end();');
+      }
+    } catch (_) {}
+    if (mounted) Navigator.of(context).pop();
   }
 
   @override
@@ -151,18 +247,79 @@ class _CallScreenState extends ConsumerState<CallScreen>
       child: Scaffold(
         backgroundColor: const Color(0xFF1A1A2E),
         body: SafeArea(
-          child: _phase == CallPhase.connecting
-              ? _buildConnecting(astrologer)
-              : _buildActive(astrologer),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Positioned.fill(
+                child: _controller != null
+                    ? WebViewWidget(controller: _controller!)
+                    : const SizedBox.shrink(),
+              ),
+              _failed
+                  ? _buildFailed()
+                  : _phase == CallPhase.connecting
+                      ? _buildConnecting(astrologer)
+                      : _buildActive(astrologer),
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  // ── Failed (error) state ───────────────────────────────────────────────────
+  Widget _buildFailed() {
+    return Column(
+      mainAxisAlignmentAlignment: MainAxisAlignment.center,
+      children: [
+        const Spacer(),
+        const Text('📵', style: TextStyle(fontSize: 48)),
+        const SizedBox(height: 16),
+        const Text(
+          'Call failed',
+          style: TextStyle(
+            fontFamily: 'Poppins',
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Text(
+            _failedMsg,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 14,
+              color: Colors.white70,
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        GestureDetector(
+          onTap: () => _endCall(confirm: false),
+          child: Container(
+            width: 68,
+            height: 68,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.danger,
+            ),
+            child: const Icon(Icons.call_end_rounded,
+                color: Colors.white, size: 30),
+          ),
+        ),
+        const SizedBox(height: 48),
+      ],
     );
   }
 
   // ── Connecting ────────────────────────────────────────────────────────────
   Widget _buildConnecting(dynamic astrologer) {
     return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisAlignmentAlignment: MainAxisAlignment.center,
       children: [
         const Spacer(),
 
@@ -208,7 +365,7 @@ class _CallScreenState extends ConsumerState<CallScreen>
 
         // Ringing indicator
         Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisAlignmentAlignment: MainAxisAlignment.center,
           children: [
             const Text('🔔', style: TextStyle(fontSize: 16)),
             const SizedBox(width: 8),
@@ -359,7 +516,7 @@ class _CallScreenState extends ConsumerState<CallScreen>
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 32),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            mainAxisAlignmentAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               // Mute
               _CallButton(
@@ -374,7 +531,7 @@ class _CallScreenState extends ConsumerState<CallScreen>
 
               // End call
               GestureDetector(
-                onTap: _endCall,
+                onTap: () => _endCall(),
                 child: Container(
                   width: 72,
                   height: 72,
