@@ -680,7 +680,11 @@ class _StepDetailsState extends ConsumerState<_StepDetails> {
     super.initState();
     final u = ref.read(authProvider).user;
     _nameCtrl      = TextEditingController(text: u?.name ?? '');
-    _dobCtrl       = TextEditingController(text: u?.dob ?? '');
+    // dob is DateTime? → convert to YYYY-MM-DD string
+    _dobCtrl       = TextEditingController(
+        text: u?.dob != null
+            ? '${u!.dob!.year}-${u.dob!.month.toString().padLeft(2, '0')}-${u.dob!.day.toString().padLeft(2, '0')}'
+            : '');
     _birthTimeCtrl = TextEditingController(text: '');
     _countryCtrl   = TextEditingController(text: '');
     _stateCtrl     = TextEditingController(text: '');

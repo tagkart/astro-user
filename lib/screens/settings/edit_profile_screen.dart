@@ -50,7 +50,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             _genderOptions.containsKey(u!.gender))
         ? u!.gender
         : null;
-    _dob = u?.dob;
   }
 
   @override
