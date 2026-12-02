@@ -1,0 +1,715 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../core/app_colors.dart';
+import '../../core/app_text_styles.dart';
+import '../../models/astrologer.dart';
+import '../../models/review.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/home_provider.dart';
+
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final homeState = ref.watch(homeProvider);
+    final astrologer = homeState.astrologer;
+    final reviews =
+        homeState.reviews.isEmpty ? Review.placeholders : homeState.reviews;
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: RefreshIndicator(
+        color: AppColors.primary,
+        displacement: 60,
+        onRefresh: () => ref.read(homeProvider.notifier).fetch(),
+        child: CustomScrollView(
+          slivers: [
+            _HomeAppBar(astrologer: astrologer),
+            SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 12),
+                  _PromoBanner(astrologer: astrologer),
+                  const SizedBox(height: 10),
+                  _PersonalizedBanner(
+                    astrologer: astrologer,
+                    onTap: () => context.go('/appointment'),
+                  ),
+                  const SizedBox(height: 20),
+                  _SectionHeader(title: 'Our Services'),
+                  const SizedBox(height: 10),
+                  const _ServicesRow(),
+                  const SizedBox(height: 20),
+                  _SectionHeader(title: 'Meet Your Astrologer'),
+                  const SizedBox(height: 10),
+                  _AstrologerCard(astrologer: astrologer),
+                  const SizedBox(height: 20),
+                  _SectionHeader(
+                    title: 'What Clients Say',
+                    trailing: Row(children: [
+                      const Icon(Icons.star_rounded,
+                          color: Colors.amber, size: 14),
+                      const SizedBox(width: 3),
+                      Text('4.9/5',
+                          style: AppTextStyles.bodySmall
+                              .copyWith(fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimary)),
+                    ]),
+                  ),
+                  const SizedBox(height: 10),
+                  _ReviewsList(reviews: reviews),
+                  const SizedBox(height: 24),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Section header ────────────────────────────────────────────────────────────
+class _SectionHeader extends StatelessWidget {
+  final String title;
+  final Widget? trailing;
+  const _SectionHeader({required this.title, this.trailing});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(title, style: AppTextStyles.titleMedium),
+          ),
+          if (trailing != null) trailing!,
+        ],
+      ),
+    );
+  }
+}
+
+// ── App Bar ───────────────────────────────────────────────────────────────────
+class _HomeAppBar extends StatelessWidget {
+  final AstrologerInfo astrologer;
+  const _HomeAppBar({required this.astrologer});
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverAppBar(
+      pinned: true,
+      backgroundColor: AppColors.primary,
+      expandedHeight: 0,
+      toolbarHeight: 56,
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            astrologer.name.isNotEmpty ? astrologer.name : 'Astro Bhushan',
+            style: const TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+          Text(
+            "India's Most Trusted Astrologer",
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 11,
+              color: Colors.white.withOpacity(0.8),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        Container(
+          margin: const EdgeInsets.only(right: 14, top: 10, bottom: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: astrologer.isOnline
+                ? AppColors.success.withOpacity(0.18)
+                : Colors.white.withOpacity(0.12),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: astrologer.isOnline
+                  ? AppColors.success.withOpacity(0.7)
+                  : Colors.white.withOpacity(0.35),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: astrologer.isOnline
+                      ? const Color(0xFF4ADE80)
+                      : Colors.white54,
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                astrologer.isOnline ? 'Online' : 'Offline',
+                style: const TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 11,
+                  color: Colors.white,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ── Promo Banner ──────────────────────────────────────────────────────────────
+class _PromoBanner extends StatelessWidget {
+  final AstrologerInfo astrologer;
+  const _PromoBanner({required this.astrologer});
+
+  @override
+  Widget build(BuildContext context) {
+    if (astrologer.bannerImageUrl == null ||
+        astrologer.bannerImageUrl!.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      height: 156,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: CachedNetworkImage(
+          imageUrl: astrologer.bannerImageUrl!,
+          width: double.infinity,
+          height: 156,
+          fit: BoxFit.cover,
+          placeholder: (_, __) => Container(
+            color: AppColors.shimmerBase,
+            child: const Center(
+              child: CircularProgressIndicator(
+                  color: AppColors.primary, strokeWidth: 2),
+            ),
+          ),
+          errorWidget: (_, __, ___) => _PersonalizedBannerFallback(
+              title: astrologer.bannerTitle),
+        ),
+      ),
+    );
+  }
+}
+
+class _PersonalizedBannerFallback extends StatelessWidget {
+  final String title;
+  const _PersonalizedBannerFallback({required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: AppColors.primaryGradient,
+      ),
+      child: Center(
+        child: Text(title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            )),
+      ),
+    );
+  }
+}
+
+// ── Personalized guidance banner ──────────────────────────────────────────────
+class _PersonalizedBanner extends StatelessWidget {
+  final AstrologerInfo astrologer;
+  final VoidCallback onTap;
+  const _PersonalizedBanner({required this.astrologer, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        height: 142,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          gradient: AppColors.primaryGradient,
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primary.withOpacity(0.25),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Stack(
+          children: [
+            // Subtle decorative circles
+            Positioned(
+              right: -18,
+              top: -18,
+              child: Container(
+                width: 120,
+                height: 120,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withOpacity(0.06),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 20,
+              bottom: -28,
+              child: Container(
+                width: 88,
+                height: 88,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withOpacity(0.05),
+                ),
+              ),
+            ),
+            // Admin DP
+            Positioned(
+              right: 14,
+              top: 14,
+              child: _AdminAvatar(
+                imageUrl: astrologer.profileImageUrl,
+                size: 50,
+                isOnline: astrologer.isOnline,
+              ),
+            ),
+            // Content
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 72, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    '✨ ${astrologer.bannerTitle}',
+                    style: const TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      height: 1.3,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    astrologer.bannerSubtitle,
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 11,
+                      color: Colors.white.withOpacity(0.82),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.18),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Text(
+                      'Book Now →',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Admin Avatar (public, reusable in Chat + Call screens) ────────────────────
+class AdminAvatar extends StatelessWidget {
+  final String? imageUrl;
+  final double size;
+  final bool isOnline;
+  final bool showOnlineDot;
+
+  /// Letter shown when no photo is set (e.g. 'A' for Astro Bhushan)
+  final String? fallbackLabel;
+
+  const AdminAvatar({
+    super.key,
+    this.imageUrl,
+    this.size = 48,
+    this.isOnline = false,
+    this.showOnlineDot = true,
+    this.fallbackLabel,
+  });
+
+  String get _fallback =>
+      (fallbackLabel != null && fallbackLabel!.isNotEmpty)
+          ? fallbackLabel!
+          : '🧙';
+
+  double get _fallbackFontSize => size * 0.42;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.primaryLight,
+            border: Border.all(
+                color: AppColors.primary.withOpacity(0.25), width: 1.5),
+          ),
+          child: ClipOval(
+            child: imageUrl != null && imageUrl!.isNotEmpty
+                ? CachedNetworkImage(
+                    imageUrl: imageUrl!,
+                    width: size,
+                    height: size,
+                    fit: BoxFit.cover,
+                    placeholder: (_, __) => _fallbackWidget(),
+                    errorWidget: (_, __, ___) => _fallbackWidget(),
+                  )
+                : _fallbackWidget(),
+          ),
+        ),
+        if (showOnlineDot)
+          Positioned(
+            bottom: 0,
+            right: 0,
+            child: Container(
+              width: size * 0.22,
+              height: size * 0.22,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: isOnline ? AppColors.online : AppColors.offline,
+                border: Border.all(color: Colors.white, width: 1.5),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _fallbackWidget() {
+    final isLetter = _fallback.length == 1 &&
+        _fallback.toUpperCase() != _fallback.toLowerCase();
+    return Container(
+      // Letter → primary red fill with white letter;
+      // emoji → primaryLight fill with emoji
+      color: isLetter ? AppColors.primary : AppColors.primaryLight,
+      alignment: Alignment.center,
+      child: Text(
+        _fallback,
+        style: TextStyle(
+          fontSize: _fallbackFontSize,
+          fontWeight: FontWeight.w700,
+          color: isLetter ? Colors.white : null,
+        ),
+      ),
+    );
+  }
+}
+
+// Private wrapper — no dot, used in banners
+class _AdminAvatar extends StatelessWidget {
+  final String? imageUrl;
+  final double size;
+  final bool isOnline;
+  const _AdminAvatar(
+      {this.imageUrl, required this.size, required this.isOnline});
+
+  @override
+  Widget build(BuildContext context) => AdminAvatar(
+        imageUrl: imageUrl,
+        size: size,
+        isOnline: isOnline,
+        showOnlineDot: false,
+      );
+}
+
+// ── Services Row ──────────────────────────────────────────────────────────────
+class _ServicesRow extends StatelessWidget {
+  const _ServicesRow();
+
+  static const _services = [
+    {'icon': '🔮', 'name': 'Vedic\nAstrology'},
+    {'icon': '🃏', 'name': 'Tarot\nReading'},
+    {'icon': '🏠', 'name': 'Vastu\nConsult'},
+    {'icon': '🔢', 'name': 'Numerology'},
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 88,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        itemCount: _services.length,
+        itemBuilder: (_, i) {
+          final s = _services[i];
+          return Container(
+            width: 80,
+            decoration: BoxDecoration(
+              color: AppColors.cardBg,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(s['icon']!, style: const TextStyle(fontSize: 22)),
+                const SizedBox(height: 5),
+                Text(
+                  s['name']!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primary,
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+// ── Astrologer Card ───────────────────────────────────────────────────────────
+class _AstrologerCard extends ConsumerWidget {
+  final AstrologerInfo astrologer;
+  const _AstrologerCard({required this.astrologer});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isAuthenticated = ref.watch(isAuthenticatedProvider);
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.cardBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          AdminAvatar(
+            imageUrl: astrologer.profileImageUrl,
+            size: 54,
+            isOnline: astrologer.isOnline,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(astrologer.name,
+                    style: AppTextStyles.titleMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 2),
+                Text(
+                  astrologer.specialties.isNotEmpty
+                      ? astrologer.specialties
+                      : 'Vedic · Tarot · Vastu · Numerology',
+                  style: AppTextStyles.bodySmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    const Icon(Icons.star_rounded,
+                        color: Colors.amber, size: 13),
+                    const SizedBox(width: 3),
+                    Flexible(
+                      child: Text(
+                        '${astrologer.rating} · ${_fmt(astrologer.totalConsultations)}+ consultations',
+                        style: const TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textSecondary,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          TextButton(
+            onPressed: () => isAuthenticated
+                ? context.go('/chat')
+                : context.go('/login'),
+            style: TextButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
+              textStyle: const TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            child: const Text('Consult'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _fmt(int n) =>
+      n >= 1000 ? '${(n / 1000).toStringAsFixed(0)}K' : n.toString();
+}
+
+// ── Reviews List ──────────────────────────────────────────────────────────────
+class _ReviewsList extends StatelessWidget {
+  final List<Review> reviews;
+  const _ReviewsList({required this.reviews});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.separated(
+      physics: const NeverScrollableScrollPhysics(),
+      shrinkWrap: true,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      itemCount: reviews.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      itemBuilder: (_, i) => _ReviewCard(review: reviews[i]),
+    );
+  }
+}
+
+class _ReviewCard extends StatelessWidget {
+  final Review review;
+  const _ReviewCard({required this.review});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.cardBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              ...List.generate(
+                review.rating.round(),
+                (_) => const Icon(Icons.star_rounded,
+                    color: Colors.amber, size: 14),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                review.rating.toStringAsFixed(1),
+                style: const TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(review.text,
+              style: AppTextStyles.bodyMedium,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Container(
+                width: 26,
+                height: 26,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.primaryLight,
+                ),
+                child: Center(
+                  child: Text(
+                    review.userName[0].toUpperCase(),
+                    style: const TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                review.userName,
+                style: AppTextStyles.bodySmall.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

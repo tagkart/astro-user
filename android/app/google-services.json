@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "885540814202",
+    "project_id": "app-astrobhushan",
+    "storage_bucket": "app-astrobhushan.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:885540814202:android:3c9291f289d1471fab2ac3",
+        "android_client_info": {
+          "package_name": "com.astrobhushan.user"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDAx4mQUw7gqLJPOqT1r4g7j6oyr2_DXQ8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

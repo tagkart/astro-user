@@ -1,0 +1,28 @@
+# Flutter/Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+flutter_*.png
+*.iml
+
+# Android — keep gradle wrapper and gradlew
+android/local.properties
+android/.gradle
+android/captures/
+# DO NOT ignore gradlew, gradlew.bat, gradle/wrapper — they are needed for build
+
+# IDE
+.idea/
+*.ipr
+*.iws
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

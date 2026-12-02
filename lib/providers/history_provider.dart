@@ -1,0 +1,72 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../api/history_api.dart';
+import '../models/history_record.dart';
+
+// ── State ─────────────────────────────────────────────────────────────────────
+class HistoryState {
+  final List<HistoryRecord> records;
+  final String filter; // 'all' | 'audio' | 'chat'
+  final bool isLoading;
+  final String? error;
+
+  const HistoryState({
+    this.records = const [],
+    this.filter = 'all',
+    this.isLoading = false,
+    this.error,
+  });
+
+  HistoryState copyWith({
+    List<HistoryRecord>? records,
+    String? filter,
+    bool? isLoading,
+    String? error,
+    bool clearError = false,
+  }) =>
+      HistoryState(
+        records: records ?? this.records,
+        filter: filter ?? this.filter,
+        isLoading: isLoading ?? this.isLoading,
+        error: clearError ? null : (error ?? this.error),
+      );
+
+  // Totals for summary chips
+  double get totalSpent => records
+      .where((r) => !r.isMissed)
+      .fold(0, (sum, r) => sum + r.totalCharged);
+  int get totalMinutes => records
+      .where((r) => !r.isMissed)
+      .fold(0, (sum, r) => sum + r.billedMinutes);
+}
+
+// ── Notifier ──────────────────────────────────────────────────────────────────
+class HistoryNotifier extends StateNotifier<HistoryState> {
+  HistoryNotifier() : super(const HistoryState());
+
+  Future<void> fetch({String? filter}) async {
+    final f = filter ?? state.filter;
+    state = state.copyWith(isLoading: true, clearError: true, filter: f);
+    try {
+      final type = f == 'all' ? null : f;
+      final records = await HistoryApi.instance.fetch(type: type);
+      state = state.copyWith(records: records, isLoading: false);
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: e.toString());
+    }
+  }
+
+  void setFilter(String filter) {
+    if (filter == state.filter) return;
+    fetch(filter: filter);
+  }
+
+  void clearError() {
+    state = state.copyWith(clearError: true);
+  }
+}
+
+// ── Provider ──────────────────────────────────────────────────────────────────
+final historyProvider =
+    StateNotifierProvider<HistoryNotifier, HistoryState>(
+  (_) => HistoryNotifier(),
+);
