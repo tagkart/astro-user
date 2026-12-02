@@ -146,28 +146,28 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       builder: (_) => _StartCallSheet(
         session: session,
         onCall: (urgent) async {
-          final nav      = Navigator.of(context);
           final messenger = ScaffoldMessenger.of(context);
+          final router    = GoRouter.of(context);
           Navigator.pop(context);
 
           final res = await ChatApi.instance.requestCall(urgent: urgent);
           if (res['ok'] != true) {
             final errText = (res['error'] ?? 'Call failed') as String;
-            messenger.showSnackBar(SnackBar(
-              content: Text(errText),
-              backgroundColor: AppColors.danger,
-            ));
+            if (mounted) {
+              messenger.showSnackBar(SnackBar(
+                content: Text(errText),
+                backgroundColor: AppColors.danger,
+              ));
+            }
             return;
           }
 
-          if (!nav.canPop()) return;
-          nav.push('/call', extra: {
-            'urgent': urgent,
-            'session': session,
-            'roomId': (res['room_id'] ?? res['channel']) as String? ?? '',
-            'token': (res['token'] ?? '') as String? ?? '',
-            'appId': (res['app_id'] as num?)?.toInt() ?? AppConstants.zegoAppId,
-          });
+          if (mounted) {
+            router.push('/call', extra: {
+              'urgent': urgent,
+              'session': session,
+            });
+          }
         },
       ),
     );

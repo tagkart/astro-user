@@ -270,7 +270,7 @@ class _CallScreenState extends ConsumerState<CallScreen>
   // ── Failed (error) state ───────────────────────────────────────────────────
   Widget _buildFailed() {
     return Column(
-      mainAxisAlignmentAlignment: MainAxisAlignment.center,
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
         const Spacer(),
         const Text('📵', style: TextStyle(fontSize: 48)),
@@ -319,7 +319,7 @@ class _CallScreenState extends ConsumerState<CallScreen>
   // ── Connecting ────────────────────────────────────────────────────────────
   Widget _buildConnecting(dynamic astrologer) {
     return Column(
-      mainAxisAlignmentAlignment: MainAxisAlignment.center,
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
         const Spacer(),
 
@@ -365,7 +365,7 @@ class _CallScreenState extends ConsumerState<CallScreen>
 
         // Ringing indicator
         Row(
-          mainAxisAlignmentAlignment: MainAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Text('🔔', style: TextStyle(fontSize: 16)),
             const SizedBox(width: 8),
@@ -516,7 +516,7 @@ class _CallScreenState extends ConsumerState<CallScreen>
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 32),
           child: Row(
-            mainAxisAlignmentAlignment: MainAxisAlignment.spaceEvenly,
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               // Mute
               _CallButton(
