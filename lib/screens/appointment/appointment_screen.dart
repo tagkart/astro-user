@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/app_colors.dart';
 import '../../core/app_text_styles.dart';
@@ -260,6 +261,7 @@ class _StepDateSlots extends ConsumerStatefulWidget {
 class _StepDateSlotsState extends ConsumerState<_StepDateSlots> {
   int _displayedYear = 0;
   int _displayedMonth = 0;
+  TimeSlot? _previewSlot; // locally highlighted slot (not yet committed)
 
   @override
   void initState() {
@@ -291,6 +293,16 @@ class _StepDateSlotsState extends ConsumerState<_StepDateSlots> {
     });
   }
 
+  void _onSelectDate(String d) {
+    setState(() => _previewSlot = null); // clear preview on date change
+    ref.read(appointmentProvider.notifier).selectDate(d);
+  }
+
+  void _onSlotsCountChange(int n) {
+    setState(() => _previewSlot = null); // clear preview on count change
+    ref.read(appointmentProvider.notifier).setSlotsCount(n);
+  }
+
   @override
   Widget build(BuildContext context) {
     final appt = ref.watch(appointmentProvider);
@@ -307,7 +319,7 @@ class _StepDateSlotsState extends ConsumerState<_StepDateSlots> {
               style: AppTextStyles.bodySmall
                   .copyWith(color: AppColors.primary, fontWeight: FontWeight.w600)),
           onTap: () =>
-              ref.read(appointmentProvider.notifier).selectService(svc),
+              ref.read(appointmentProvider.notifier).clearService(),
         ),
         Expanded(
           child: ListView(
@@ -326,10 +338,8 @@ class _StepDateSlotsState extends ConsumerState<_StepDateSlots> {
                 children: [
                   _CountBtn(
                     icon: Icons.remove_rounded,
-                    onTap: () => ref
-                        .read(appointmentProvider.notifier)
-                        .setSlotsCount(
-                            (appt.slotsCount - 1).clamp(1, 8)),
+                    onTap: () => _onSlotsCountChange(
+                        (appt.slotsCount - 1).clamp(1, 8)),
                   ),
                   const SizedBox(width: 12),
                   Text(appt.slotsCount.toString(),
@@ -340,10 +350,8 @@ class _StepDateSlotsState extends ConsumerState<_StepDateSlots> {
                   const SizedBox(width: 12),
                   _CountBtn(
                     icon: Icons.add_rounded,
-                    onTap: () => ref
-                        .read(appointmentProvider.notifier)
-                        .setSlotsCount(
-                            (appt.slotsCount + 1).clamp(1, 8)),
+                    onTap: () => _onSlotsCountChange(
+                        (appt.slotsCount + 1).clamp(1, 8)),
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -373,8 +381,7 @@ class _StepDateSlotsState extends ConsumerState<_StepDateSlots> {
                       selectedDate: appt.selectedDate,
                       onPrev: _prevMonth,
                       onNext: _nextMonth,
-                      onSelectDate: (d) =>
-                          ref.read(appointmentProvider.notifier).selectDate(d),
+                      onSelectDate: _onSelectDate,
                     ),
               const SizedBox(height: 20),
 
@@ -409,11 +416,9 @@ class _StepDateSlotsState extends ConsumerState<_StepDateSlots> {
                     children: appt.slots
                         .map((slot) => _SlotChip(
                               slot: slot,
-                              selected: appt.selectedSlot?.start == slot.start,
+                              selected: _previewSlot?.start == slot.start,
                               onTap: slot.available
-                                  ? () => ref
-                                      .read(appointmentProvider.notifier)
-                                      .selectSlot(slot)
+                                  ? () => setState(() => _previewSlot = slot)
                                   : null,
                             ))
                         .toList(),
@@ -443,9 +448,11 @@ class _StepDateSlotsState extends ConsumerState<_StepDateSlots> {
                 ),
                 const SizedBox(height: 20),
                 ElevatedButton.icon(
-                  onPressed: appt.selectedSlot == null
+                  onPressed: _previewSlot == null
                       ? null
-                      : () {},
+                      : () => ref
+                          .read(appointmentProvider.notifier)
+                          .selectSlot(_previewSlot!),
                   icon: const Icon(Icons.arrow_forward_rounded),
                   label: const Text('Continue'),
                 ),
@@ -777,8 +784,7 @@ class _StepDetailsState extends ConsumerState<_StepDetails> {
           title: Text('Change date/slot',
               style: AppTextStyles.bodySmall
                   .copyWith(color: AppColors.primary, fontWeight: FontWeight.w600)),
-          onTap: () => ref.read(appointmentProvider.notifier).selectSlot(
-              const TimeSlot(start: '', end: '', label: '', available: false)),
+          onTap: () => ref.read(appointmentProvider.notifier).clearSlot(),
         ),
         Expanded(
           child: SingleChildScrollView(
@@ -806,9 +812,19 @@ class _StepDetailsState extends ConsumerState<_StepDetails> {
                                 color: AppColors.primary)),
                         const SizedBox(height: 6),
                         _SumRow('Service', svc.name),
-                        _SumRow('Date',
-                            _fmtDate(appt.selectedDate ?? '')),
-                        _SumRow('Slot', slot.label),
+                        // ── Multi-slot display: one row per slot ──────────
+                        if (appt.selectedSlots.length > 1) ...[
+                          _SumRow('Date', _fmtDate(appt.selectedDate ?? '')),
+                          ...appt.selectedSlots.asMap().entries.map(
+                            (entry) => _SumRow(
+                              'Slot ${entry.key + 1}',
+                              entry.value.label,
+                            ),
+                          ),
+                        ] else ...[
+                          _SumRow('Date', _fmtDate(appt.selectedDate ?? '')),
+                          _SumRow('Slot', slot.label),
+                        ],
                         _SumRow('Duration',
                             '${svc.durationMin * appt.slotsCount} min'),
                         _SumRow('Amount',
@@ -1005,13 +1021,90 @@ class _SumRow extends StatelessWidget {
 }
 
 // ── Step 4: Confirm + Pay ─────────────────────────────────────────────────────
-class _StepPay extends ConsumerWidget {
+class _StepPay extends ConsumerStatefulWidget {
   final BookingOrderResult order;
   final bool isBooking;
   const _StepPay({required this.order, required this.isBooking});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_StepPay> createState() => _StepPayState();
+}
+
+class _StepPayState extends ConsumerState<_StepPay> {
+  late final Razorpay _razorpay;
+
+  @override
+  void initState() {
+    super.initState();
+    _razorpay = Razorpay();
+    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _onPaymentSuccess);
+    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _onPaymentError);
+    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _onExternalWallet);
+  }
+
+  @override
+  void dispose() {
+    _razorpay.clear();
+    super.dispose();
+  }
+
+  void _onPaymentSuccess(PaymentSuccessResponse response) async {
+    // Verify signature on server → marks booking as paid
+    await ref.read(appointmentProvider.notifier).payRazorpay(
+      rzpOrderId:   response.orderId    ?? '',
+      rzpPaymentId: response.paymentId  ?? '',
+      rzpSignature: response.signature  ?? '',
+    );
+  }
+
+  void _onPaymentError(PaymentFailureResponse response) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(
+        'Payment failed: ${response.message ?? 'Unknown error'} '
+        '(code ${response.code})',
+      ),
+      backgroundColor: AppColors.danger,
+    ));
+  }
+
+  void _onExternalWallet(ExternalWalletResponse response) {
+    // User selected an external wallet (Paytm, etc.) — Razorpay handles it.
+    // Nothing extra needed on our end.
+  }
+
+  void _openRazorpayCheckout() {
+    final rzp = widget.order.razorpay!;
+    final options = <String, dynamic>{
+      'key':          rzp['rzp_key']      ?? rzp['key']      ?? '',
+      'order_id':     rzp['rzp_order_id'] ?? rzp['order_id'] ?? '',
+      'amount':       ((widget.order.amount * 100).round()), // paise
+      'name':         'Astro Bhushan',
+      'description':  widget.order.service,
+      'currency':     'INR',
+      'prefill': {
+        'contact': rzp['contact'] ?? '',
+        'email':   rzp['email']   ?? '',
+      },
+      'theme': {'color': '#8B0D1A'},
+    };
+    try {
+      _razorpay.open(options);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Could not open Razorpay: $e'),
+          backgroundColor: AppColors.danger,
+        ));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final order = widget.order;
+    final isBooking = widget.isBooking;
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -1118,7 +1211,7 @@ class _StepPay extends ConsumerWidget {
           ),
         ),
 
-        // ── Razorpay (UPI / Card / Net Banking) ──────────────────────────
+        // ── Razorpay in-app checkout (UPI / Card / Net Banking) ─────────
         if (order.hasRazorpay) ...[
           const SizedBox(height: 10),
           Container(
@@ -1152,9 +1245,7 @@ class _StepPay extends ConsumerWidget {
                       backgroundColor: const Color(0xFF528FF0),
                       foregroundColor: Colors.white,
                     ),
-                    onPressed: isBooking
-                        ? null
-                        : () => _openRazorpay(context),
+                    onPressed: isBooking ? null : _openRazorpayCheckout,
                     icon: const Icon(Icons.lock_rounded, size: 18),
                     label: Text(
                         'Pay ₹${order.amount.toStringAsFixed(0)} Online'),
@@ -1169,29 +1260,12 @@ class _StepPay extends ConsumerWidget {
 
         TextButton(
           onPressed: () =>
-              ref.read(appointmentProvider.notifier).clearMessages(),
+              ref.read(appointmentProvider.notifier).clearSlot(),
           child: const Text('← Change details',
               style: TextStyle(color: AppColors.primary)),
         ),
       ],
     );
-  }
-
-  Future<void> _openRazorpay(BuildContext context) async {
-    final paymentUrl =
-        (order.razorpay!['payment_url'] as String? ?? '');
-    if (paymentUrl.isEmpty) return;
-    try {
-      await launchUrl(Uri.parse(paymentUrl),
-          mode: LaunchMode.externalApplication);
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Could not open payment page: $e'),
-          backgroundColor: AppColors.danger,
-        ));
-      }
-    }
   }
 }
 

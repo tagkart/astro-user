@@ -131,8 +131,35 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         ],
       ),
     );
-    if (yes == true) {
+    if (yes == true && mounted) {
       await ref.read(chatProvider.notifier).stopChat();
+      // Pop the chat screen so user doesn't land on a blank session-ended screen
+      if (mounted) Navigator.of(context).maybePop();
+    }
+  }
+
+  // ── Cancel pending request (waiting → no session) ─────────────────────────
+  Future<void> _cancelRequest() async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Cancel Request?'),
+        content: const Text(
+            'Cancel your chat request? The astrologer will stop receiving the notification.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Keep Waiting')),
+          TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Cancel',
+                  style: TextStyle(color: AppColors.danger))),
+        ],
+      ),
+    );
+    if (yes == true && mounted) {
+      await ref.read(chatProvider.notifier).cancelRequest();
+      // No pop needed — session state changes to idle → screen shows Start Chat
     }
   }
 
@@ -236,7 +263,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ),
 
           // ── Waiting banner ────────────────────────────────────────────
-          if (session.isWaiting) const _WaitingBanner(),
+          if (session.isWaiting) _WaitingBanner(
+            onCancel: _cancelRequest,
+            isCancelling: chat.isStopping,
+          ),
 
           // ── Messages ─────────────────────────────────────────────────
           Expanded(
@@ -265,7 +295,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               onTap: () => _showStartChatDialog(session),
             )
           else if (session.isWaiting)
-            const _WaitingBar()
+            _WaitingBar(
+              onCancel: _cancelRequest,
+              isCancelling: chat.isStopping,
+            )
           else
             _InputBar(
               controller: _inputCtrl,
@@ -431,7 +464,9 @@ class _StopBanner extends StatelessWidget {
 
 // ── Waiting banner ────────────────────────────────────────────────────────────
 class _WaitingBanner extends StatelessWidget {
-  const _WaitingBanner();
+  final VoidCallback onCancel;
+  final bool isCancelling;
+  const _WaitingBanner({required this.onCancel, required this.isCancelling});
 
   @override
   Widget build(BuildContext context) {
@@ -440,12 +475,20 @@ class _WaitingBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       child: Row(
         children: [
-          const SizedBox(
-            width: 14,
-            height: 14,
-            child: CircularProgressIndicator(
-                strokeWidth: 2, color: Color(0xFF856404)),
-          ),
+          if (isCancelling)
+            const SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(
+                  strokeWidth: 2, color: Color(0xFF856404)),
+            )
+          else
+            const SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(
+                  strokeWidth: 2, color: Color(0xFF856404)),
+            ),
           const SizedBox(width: 8),
           const Text('🔔', style: TextStyle(fontSize: 14)),
           const SizedBox(width: 6),
@@ -457,6 +500,32 @@ class _WaitingBanner extends StatelessWidget {
                 fontSize: 11,
                 color: Color(0xFF856404),
               ),
+            ),
+          ),
+          GestureDetector(
+            onTap: isCancelling ? null : onCancel,
+            child: Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.danger,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: isCancelling
+                  ? const SizedBox(
+                      width: 12,
+                      height: 12,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white))
+                  : const Text(
+                      'Cancel',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
             ),
           ),
         ],
@@ -538,13 +607,15 @@ class _StartChatBar extends StatelessWidget {
 
 // ── Waiting bar ───────────────────────────────────────────────────────────────
 class _WaitingBar extends StatelessWidget {
-  const _WaitingBar();
+  final VoidCallback onCancel;
+  final bool isCancelling;
+  const _WaitingBar({required this.onCancel, required this.isCancelling});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       color: AppColors.cardBg,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -566,6 +637,25 @@ class _WaitingBar extends StatelessWidget {
           Text(
             'You are not charged until the chat starts.',
             style: AppTextStyles.bodySmall,
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: isCancelling ? null : onCancel,
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: AppColors.danger),
+                foregroundColor: AppColors.danger,
+              ),
+              icon: isCancelling
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: AppColors.danger))
+                  : const Icon(Icons.cancel_outlined, size: 18),
+              label: Text(isCancelling ? 'Cancelling...' : 'Cancel Request'),
+            ),
           ),
         ],
       ),
@@ -661,9 +751,35 @@ class _MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // System messages are always centered
+    if (message.isSystem) {
+      return Center(
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          decoration: BoxDecoration(
+            color: Colors.black.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            message.text,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 11,
+              color: Color(0xFF555555),
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+        ),
+      );
+    }
+
     final isAstro = message.isFromAstrologer;
     final isImage = message.type == 'image';
     final isFile = message.type == 'file';
+    final timeStr =
+        '${message.createdAt.hour.toString().padLeft(2, '0')}:${message.createdAt.minute.toString().padLeft(2, '0')}';
 
     return Align(
       alignment: isAstro ? Alignment.centerLeft : Alignment.centerRight,
@@ -679,39 +795,66 @@ class _MessageBubble extends StatelessWidget {
             bottomLeft: Radius.circular(isAstro ? 2 : 12),
             bottomRight: Radius.circular(isAstro ? 12 : 2),
           ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         child: isImage && message.fileUrl != null
             ? _ImageBubble(url: message.fileUrl!, isAstro: isAstro)
             : isFile && message.fileUrl != null
                 ? _FileBubble(url: message.fileUrl!, isAstro: isAstro)
                 : Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          message.text,
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 13,
-                            color: isAstro
-                                ? Colors.white
-                                : AppColors.textPrimary,
-                            height: 1.45,
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            message.text,
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 13,
+                              color: isAstro
+                                  ? Colors.white
+                                  : AppColors.textPrimary,
+                              height: 1.45,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 3),
-                        Text(
-                          '${message.createdAt.hour.toString().padLeft(2, '0')}:${message.createdAt.minute.toString().padLeft(2, '0')}',
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 9,
-                            color: isAstro
-                                ? Colors.white.withOpacity(0.6)
-                                : AppColors.textSecondary,
-                          ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              timeStr,
+                              style: TextStyle(
+                                fontFamily: 'Poppins',
+                                fontSize: 9,
+                                color: isAstro
+                                    ? Colors.white.withOpacity(0.6)
+                                    : AppColors.textSecondary,
+                              ),
+                            ),
+                            // Show read-receipt ticks only for user's own messages
+                            if (!isAstro) ...[
+                              const SizedBox(width: 3),
+                              Icon(
+                                message.isRead
+                                    ? Icons.done_all   // seen (blue-ish)
+                                    : Icons.done,      // delivered / sent
+                                size: 13,
+                                color: message.isRead
+                                    ? const Color(0xFF4FC3F7) // light blue = seen
+                                    : AppColors.textSecondary,
+                              ),
+                            ],
+                          ],
                         ),
                       ],
                     ),

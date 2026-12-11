@@ -9,7 +9,9 @@ class AppointmentApi {
 
   Future<List<AppointmentService>> fetchServices() async {
     final res = await ApiClient.instance.get('$_base?action=services');
-    final list = res.data as List<dynamic>;
+    // Server returns { ok: true, services: [...] }
+    final body = res.data as Map<String, dynamic>;
+    final list = (body['services'] ?? body['data'] ?? body) as List<dynamic>;
     return list
         .map((e) => AppointmentService.fromJson(e as Map<String, dynamic>))
         .toList();
@@ -18,14 +20,18 @@ class AppointmentApi {
   Future<Map<String, bool>> fetchAvailableDates() async {
     final res = await ApiClient.instance
         .get('$_base?action=available_dates');
-    final dates = res.data['dates'] as Map<String, dynamic>? ?? {};
+    // Server returns { ok: true, dates: { "YYYY-MM-DD": true, ... } }
+    final body = res.data as Map<String, dynamic>;
+    final dates = body['dates'] as Map<String, dynamic>? ?? {};
     return dates.map((k, v) => MapEntry(k, v == true || v == 1));
   }
 
   Future<List<TimeSlot>> fetchSlots(String date, {int slots = 1}) async {
     final res = await ApiClient.instance.get(
         '$_base?action=available_slots&date=$date&slots=$slots');
-    final list = res.data['slots'] as List<dynamic>? ?? [];
+    // Server returns { ok: true, slots: [...] }
+    final body = res.data as Map<String, dynamic>;
+    final list = body['slots'] as List<dynamic>? ?? [];
     return list
         .map((e) => TimeSlot.fromJson(e as Map<String, dynamic>))
         .toList();
@@ -60,6 +66,7 @@ class AppointmentApi {
         'guest_gender':     guestGender,
       },
     );
+    // Server returns { ok: true, booking_id, amount, wallet_balance, ... }
     return BookingOrderResult.fromJson(res.data as Map<String, dynamic>);
   }
 
@@ -68,6 +75,7 @@ class AppointmentApi {
       '$_base?action=pay_wallet',
       data: {'booking_id': bookingId},
     );
+    // Server returns { ok: true, booking: {...} }
     final data = res.data as Map<String, dynamic>;
     return Appointment.fromJson(data['booking'] as Map<String, dynamic>);
   }
@@ -75,7 +83,9 @@ class AppointmentApi {
   Future<List<Appointment>> fetchMyBookings() async {
     final res = await ApiClient.instance
         .get('$_base?action=my_bookings');
-    final list = res.data as List<dynamic>;
+    // Server returns { ok: true, bookings: [...] }  OR  { ok: true, data: [...] }
+    final body = res.data as Map<String, dynamic>;
+    final list = (body['bookings'] ?? body['data'] ?? body) as List<dynamic>;
     return list
         .map((e) => Appointment.fromJson(e as Map<String, dynamic>))
         .toList();
@@ -88,7 +98,8 @@ class AppointmentApi {
     );
   }
 
-  /// Verify Razorpay payment for appointment
+  /// Verify Razorpay payment for appointment — called after in-app checkout
+  /// succeeds. Returns the confirmed booking with updated status.
   Future<Appointment> verifyAppointmentPayment({
     required int bookingId,
     required String rzpOrderId,

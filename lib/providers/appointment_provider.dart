@@ -12,7 +12,8 @@ class AppointmentState {
   final Map<String, bool> availableDates;  // 'YYYY-MM-DD' → true
   final String? selectedDate;
   final List<TimeSlot> slots;
-  final TimeSlot? selectedSlot;
+  final TimeSlot? selectedSlot;         // first slot of the consecutive block
+  final List<TimeSlot> selectedSlots;   // all consecutive slots (length = slotsCount)
   final int slotsCount;  // consecutive slots user wants
 
   // Step 3: booking result
@@ -39,6 +40,7 @@ class AppointmentState {
     this.selectedDate,
     this.slots = const [],
     this.selectedSlot,
+    this.selectedSlots = const [],
     this.slotsCount = 1,
     this.orderResult,
     this.completedBooking,
@@ -62,6 +64,7 @@ class AppointmentState {
     List<TimeSlot>? slots,
     TimeSlot? selectedSlot,
     bool clearSlot = false,
+    List<TimeSlot>? selectedSlots,
     int? slotsCount,
     BookingOrderResult? orderResult,
     bool clearOrder = false,
@@ -85,6 +88,7 @@ class AppointmentState {
         selectedDate: clearDate ? null : (selectedDate ?? this.selectedDate),
         slots: slots ?? this.slots,
         selectedSlot: clearSlot ? null : (selectedSlot ?? this.selectedSlot),
+        selectedSlots: clearSlot ? [] : (selectedSlots ?? this.selectedSlots),
         slotsCount: slotsCount ?? this.slotsCount,
         orderResult: clearOrder ? null : (orderResult ?? this.orderResult),
         completedBooking: clearCompleted ? null : (completedBooking ?? this.completedBooking),
@@ -124,6 +128,26 @@ class AppointmentNotifier extends StateNotifier<AppointmentState> {
     _loadDates();
   }
 
+  /// Go back to service selection (clears everything below service)
+  void clearService() {
+    state = state.copyWith(
+      clearService: true,
+      clearDate: true,
+      clearSlot: true,
+      slots: [],
+      availableDates: {},
+      clearOrder: true,
+    );
+  }
+
+  /// Go back to date/slot selection (clears slot and order only)
+  void clearSlot() {
+    state = state.copyWith(
+      clearSlot: true,
+      clearOrder: true,
+    );
+  }
+
   Future<void> _loadDates() async {
     state = state.copyWith(isLoadingDates: true);
     try {
@@ -151,7 +175,20 @@ class AppointmentNotifier extends StateNotifier<AppointmentState> {
   }
 
   void selectSlot(TimeSlot slot) {
-    state = state.copyWith(selectedSlot: slot);
+    // Build the consecutive block: starting from `slot`, take slotsCount
+    // adjacent entries from the fetched slots list.
+    final allSlots = state.slots;
+    final startIdx = allSlots.indexWhere((s) => s.start == slot.start);
+    final block = startIdx >= 0
+        ? allSlots
+            .skip(startIdx)
+            .take(state.slotsCount)
+            .toList()
+        : [slot];
+    state = state.copyWith(
+      selectedSlot: slot,
+      selectedSlots: block,
+    );
   }
 
   void setSlotsCount(int n) {
@@ -191,6 +228,34 @@ class AppointmentNotifier extends StateNotifier<AppointmentState> {
       );
       state = state.copyWith(orderResult: result, isBooking: false);
       return result;
+    } catch (e) {
+      state = state.copyWith(isBooking: false, error: e.toString());
+      return null;
+    }
+  }
+
+  Future<Appointment?> payRazorpay({
+    required String rzpOrderId,
+    required String rzpPaymentId,
+    required String rzpSignature,
+  }) async {
+    final order = state.orderResult;
+    if (order == null) return null;
+    state = state.copyWith(isBooking: true, clearError: true);
+    try {
+      final booking = await AppointmentApi.instance.verifyAppointmentPayment(
+        bookingId: order.bookingId,
+        rzpOrderId: rzpOrderId,
+        rzpPaymentId: rzpPaymentId,
+        rzpSignature: rzpSignature,
+      );
+      state = state.copyWith(
+        completedBooking: booking,
+        isBooking: false,
+        successMessage: 'Payment successful! Appointment confirmed.',
+      );
+      await fetchMyBookings();
+      return booking;
     } catch (e) {
       state = state.copyWith(isBooking: false, error: e.toString());
       return null;

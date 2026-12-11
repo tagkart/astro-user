@@ -149,6 +149,17 @@ class ChatNotifier extends StateNotifier<ChatState> {
     return null;
   }
 
+  /// Cancel a pending chat request (user is waiting, admin hasn't accepted yet)
+  Future<void> cancelRequest() async {
+    state = state.copyWith(isStopping: true);
+    try {
+      await ChatApi.instance.cancelRequest();
+    } catch (_) {}
+    final session = await ChatApi.instance.fetchSession();
+    state = state.copyWith(session: session, isStopping: false);
+    _stopPolling();
+  }
+
   /// Stop chat
   Future<void> stopChat() async {
     state = state.copyWith(isStopping: true);

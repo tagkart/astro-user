@@ -73,6 +73,11 @@ class ChatApi {
     }
   }
 
+  /// Cancel a pending chat request (while admin is ringing / waiting).
+  Future<void> cancelRequest() async {
+    await ApiClient.instance.post('/cancel_chat_request.php');
+  }
+
   /// Stop (end) the current chat session.
   Future<void> stopChat() async {
     await ApiClient.instance.post('/stop_chat.php');
