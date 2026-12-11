@@ -19,7 +19,16 @@ class HistoryApi {
         'page': page,
       },
     );
-    final list = res.data as List<dynamic>;
+    // Server may return plain List OR { records/data/history: [...] }
+    final raw = res.data;
+    late List<dynamic> list;
+    if (raw is List) {
+      list = raw;
+    } else if (raw is Map<String, dynamic>) {
+      list = (raw['records'] ?? raw['history'] ?? raw['data'] ?? []) as List<dynamic>;
+    } else {
+      list = [];
+    }
     return list
         .map((e) => HistoryRecord.fromJson(e as Map<String, dynamic>))
         .toList();

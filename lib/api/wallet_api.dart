@@ -57,7 +57,7 @@ class WalletApi {
   /// Active recharge offers (managed by admin)
   Future<List<RechargeOffer>> fetchOffers() async {
     final res = await ApiClient.instance.get('/offers.php');
-    final list = res.data as List<dynamic>;
+    final list = _toList(res.data, 'offers');
     return list
         .map((e) => RechargeOffer.fromJson(e as Map<String, dynamic>))
         .toList();
@@ -66,7 +66,7 @@ class WalletApi {
   /// Available coupons (managed by admin)
   Future<List<Coupon>> fetchCoupons() async {
     final res = await ApiClient.instance.get('/coupons.php');
-    final list = res.data as List<dynamic>;
+    final list = _toList(res.data, 'coupons');
     return list
         .map((e) => Coupon.fromJson(e as Map<String, dynamic>))
         .toList();
@@ -88,10 +88,20 @@ class WalletApi {
   /// Transaction history
   Future<List<Transaction>> fetchTransactions() async {
     final res = await ApiClient.instance.get('/transactions.php');
-    final list = res.data as List<dynamic>;
+    final list = _toList(res.data, 'transactions');
     return list
         .map((e) => Transaction.fromJson(e as Map<String, dynamic>))
         .toList();
+  }
+
+  /// Helper: extract a List from plain-list OR wrapped-map response
+  static List<dynamic> _toList(dynamic raw, String key) {
+    if (raw is List) return raw;
+    if (raw is Map<String, dynamic>) {
+      final v = raw[key] ?? raw['data'] ?? raw['items'];
+      if (v is List) return v;
+    }
+    return [];
   }
 
   /// Create a recharge order — returns payment URL / order details

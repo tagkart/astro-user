@@ -118,7 +118,7 @@ class _CallScreenState extends ConsumerState<CallScreen>
   if (window.appCall && typeof window.appCall.start === 'function') {
     window.appCall.start({
       appId: $appId,
-      server: ${AppConstants.zegoServerSecret},
+      serverSecret: ${jsonEncode(AppConstants.zegoServerSecret)},
       roomId: ${jsonEncode(roomId)},
       token: ${jsonEncode(token)},
       streamId: ${jsonEncode(roomId)},

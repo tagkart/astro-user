@@ -15,11 +15,17 @@ class HomeApi {
   }
 
   /// Fetch approved reviews — /api/user/reviews.php
-  /// API returns { ok:true, reviews:[...] }
   Future<List<Review>> fetchReviews() async {
     final res  = await ApiClient.instance.get('/reviews.php');
-    final data = res.data as Map<String, dynamic>;
-    final list = data['reviews'] as List<dynamic>? ?? [];
+    final raw  = res.data;
+    late List<dynamic> list;
+    if (raw is List) {
+      list = raw;
+    } else if (raw is Map<String, dynamic>) {
+      list = (raw['reviews'] ?? raw['data'] ?? []) as List<dynamic>;
+    } else {
+      list = [];
+    }
     return list
         .map((e) => Review.fromJson(e as Map<String, dynamic>))
         .toList();
