@@ -1,6 +1,6 @@
 workflows:
   android-release:
-    name: Android APK Build
+    name: Android APK Build — Astro Bhushan User
     max_build_duration: 60
     environment:
       flutter: 3.24.5
@@ -11,7 +11,7 @@ workflows:
           echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
           echo "flutter.sdk=$FLUTTER_ROOT" >> android/local.properties
 
-      - name: Set Gradle wrapper to 8.7
+      - name: Set Gradle wrapper to 8.9
         script: |
           cat > android/gradle/wrapper/gradle-wrapper.properties << 'EOF'
           distributionBase=GRADLE_USER_HOME
