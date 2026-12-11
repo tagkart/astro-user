@@ -22,6 +22,7 @@ class AppConstants {
   static const String keyUserGender = 'user_gender';
   static const String keyUserDob = 'user_dob';
   static const String keyUserBirthLoc = 'user_birth_location';
+  static const String keyUserCode = 'user_code';
   static const String keyFcmToken  = 'fcm_device_token';
 
   // ── FCM ───────────────────────────────────────────────────────────────────

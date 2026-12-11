@@ -63,6 +63,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         token: token,
         user: UserModel(
           id: int.parse(id),
+          userCode: await _storage.read(key: AppConstants.keyUserCode) ?? '',
           name: name,
           email: email,
           phone: phone,
@@ -135,8 +136,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
   // ── Helpers ───────────────────────────────────────────────────────────────
   Future<void> _saveSession(String token, UserModel user) async {
     await _storage.write(key: AppConstants.keyToken, value: token);
-    await _storage.write(
-        key: AppConstants.keyUserId, value: user.id.toString());
+    await _storage.write(key: AppConstants.keyUserId, value: user.id.toString());
+    await _storage.write(key: AppConstants.keyUserCode, value: user.userCode);
     await _storage.write(key: AppConstants.keyUserName, value: user.name);
     await _storage.write(key: AppConstants.keyUserEmail, value: user.email);
     if (user.phone != null) {

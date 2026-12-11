@@ -16,6 +16,7 @@ import '../screens/settings/settings_screen.dart';
 import '../screens/settings/edit_profile_screen.dart';
 import '../screens/settings/change_password_screen.dart';
 import '../screens/settings/recharge_screen.dart';
+import '../screens/settings/transactions_screen.dart';
 import '../screens/call/call_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -100,6 +101,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/settings/recharge',
         builder: (_, __) => const RechargeScreen(),
+      ),
+      GoRoute(
+        path: '/settings/transactions',
+        builder: (_, __) => const TransactionsScreen(),
       ),
       // ── Call screen (full screen, no bottom nav) ────────────────────
       GoRoute(
