@@ -31,29 +31,41 @@ class ChatSession {
     this.chargedSoFar = 0,
   });
 
-  factory ChatSession.fromJson(Map<String, dynamic> j) => ChatSession(
-        astrologerOnline: (j['astrologer_online'] as int?) == 1,
-        chatEnabled: (j['chat_enabled'] as int?) != 0,
-        callEnabled: (j['call_enabled'] as int?) != 0,
-        chatRatePerMinute:
-            (j['chat_rate_per_minute'] as num?)?.toDouble() ?? 0,
-        callRatePerMinute:
-            (j['call_rate_per_minute'] as num?)?.toDouble() ?? 0,
-        urgentChatRatePerMinute:
-            (j['urgent_chat_rate_per_minute'] as num?)?.toDouble() ?? 0,
-        urgentCallRatePerMinute:
-            (j['urgent_call_rate_per_minute'] as num?)?.toDouble() ?? 0,
-        walletBalance:
-            (j['wallet_balance'] as num?)?.toDouble() ?? 0,
-        minBalanceToStart:
-            (j['min_balance_to_start'] as num?)?.toDouble() ?? 0,
-        isActive: (j['is_active'] as int?) == 1,
-        isWaiting: (j['is_waiting'] as int?) == 1,
-        billedSeconds:
-            (j['billed_seconds'] as num?)?.toDouble() ?? 0,
-        chargedSoFar:
-            (j['charged_so_far'] as num?)?.toDouble() ?? 0,
-      );
+  factory ChatSession.fromJson(Map<String, dynamic> j) {
+    // Helper: server may send bool (true/false) OR int (1/0) for flag fields
+    bool flag(String key, {bool def = false}) {
+      final v = j[key];
+      if (v == null) return def;
+      if (v is bool) return v;
+      if (v is int)  return v != 0;
+      if (v is String) return v == '1' || v == 'true';
+      return def;
+    }
+
+    // Helper: server may send num or String for numeric fields
+    double dbl(String key) {
+      final v = j[key];
+      if (v == null) return 0;
+      if (v is num) return v.toDouble();
+      return double.tryParse(v.toString()) ?? 0;
+    }
+
+    return ChatSession(
+      astrologerOnline:        flag('astrologer_online'),
+      chatEnabled:             flag('chat_enabled', def: true),
+      callEnabled:             flag('call_enabled', def: true),
+      chatRatePerMinute:       dbl('chat_rate_per_minute'),
+      callRatePerMinute:       dbl('call_rate_per_minute'),
+      urgentChatRatePerMinute: dbl('urgent_chat_rate_per_minute'),
+      urgentCallRatePerMinute: dbl('urgent_call_rate_per_minute'),
+      walletBalance:           dbl('wallet_balance'),
+      minBalanceToStart:       dbl('min_balance_to_start'),
+      isActive:                flag('is_active'),
+      isWaiting:               flag('is_waiting'),
+      billedSeconds:           dbl('billed_seconds'),
+      chargedSoFar:            dbl('charged_so_far'),
+    );
+  }
 
   bool get hasUrgentChat => urgentChatRatePerMinute > 0;
   bool get hasUrgentCall => urgentCallRatePerMinute > 0;

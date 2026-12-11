@@ -9,9 +9,16 @@ class AppointmentApi {
 
   Future<List<AppointmentService>> fetchServices() async {
     final res = await ApiClient.instance.get('$_base?action=services');
-    // Server returns { ok: true, services: [...] }
-    final body = res.data as Map<String, dynamic>;
-    final list = (body['services'] ?? body['data'] ?? body) as List<dynamic>;
+    // Server may return a plain List [...] OR a wrapped { services: [...] }
+    final raw = res.data;
+    late List<dynamic> list;
+    if (raw is List) {
+      list = raw;
+    } else if (raw is Map<String, dynamic>) {
+      list = (raw['services'] ?? raw['data'] ?? []) as List<dynamic>;
+    } else {
+      list = [];
+    }
     return list
         .map((e) => AppointmentService.fromJson(e as Map<String, dynamic>))
         .toList();
@@ -20,18 +27,30 @@ class AppointmentApi {
   Future<Map<String, bool>> fetchAvailableDates() async {
     final res = await ApiClient.instance
         .get('$_base?action=available_dates');
-    // Server returns { ok: true, dates: { "YYYY-MM-DD": true, ... } }
-    final body = res.data as Map<String, dynamic>;
-    final dates = body['dates'] as Map<String, dynamic>? ?? {};
+    // Server may return { dates: {...} } OR { "YYYY-MM-DD": true, ... } directly
+    final raw = res.data;
+    Map<String, dynamic> dates;
+    if (raw is Map<String, dynamic>) {
+      dates = (raw['dates'] as Map<String, dynamic>?) ?? raw;
+    } else {
+      dates = {};
+    }
     return dates.map((k, v) => MapEntry(k, v == true || v == 1));
   }
 
   Future<List<TimeSlot>> fetchSlots(String date, {int slots = 1}) async {
     final res = await ApiClient.instance.get(
         '$_base?action=available_slots&date=$date&slots=$slots');
-    // Server returns { ok: true, slots: [...] }
-    final body = res.data as Map<String, dynamic>;
-    final list = body['slots'] as List<dynamic>? ?? [];
+    // Server may return plain List OR { slots: [...] }
+    final raw = res.data;
+    late List<dynamic> list;
+    if (raw is List) {
+      list = raw;
+    } else if (raw is Map<String, dynamic>) {
+      list = (raw['slots'] ?? raw['data'] ?? []) as List<dynamic>;
+    } else {
+      list = [];
+    }
     return list
         .map((e) => TimeSlot.fromJson(e as Map<String, dynamic>))
         .toList();
@@ -66,8 +85,10 @@ class AppointmentApi {
         'guest_gender':     guestGender,
       },
     );
-    // Server returns { ok: true, booking_id, amount, wallet_balance, ... }
-    return BookingOrderResult.fromJson(res.data as Map<String, dynamic>);
+    // Server returns flat map: { booking_id, amount, wallet_balance, ... }
+    final raw = res.data;
+    final data = raw is Map<String, dynamic> ? raw : <String, dynamic>{};
+    return BookingOrderResult.fromJson(data);
   }
 
   Future<Appointment> payWallet(int bookingId) async {
@@ -83,9 +104,16 @@ class AppointmentApi {
   Future<List<Appointment>> fetchMyBookings() async {
     final res = await ApiClient.instance
         .get('$_base?action=my_bookings');
-    // Server returns { ok: true, bookings: [...] }  OR  { ok: true, data: [...] }
-    final body = res.data as Map<String, dynamic>;
-    final list = (body['bookings'] ?? body['data'] ?? body) as List<dynamic>;
+    // Server may return plain List OR { bookings: [...] }
+    final raw = res.data;
+    late List<dynamic> list;
+    if (raw is List) {
+      list = raw;
+    } else if (raw is Map<String, dynamic>) {
+      list = (raw['bookings'] ?? raw['data'] ?? []) as List<dynamic>;
+    } else {
+      list = [];
+    }
     return list
         .map((e) => Appointment.fromJson(e as Map<String, dynamic>))
         .toList();

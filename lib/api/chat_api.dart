@@ -12,7 +12,9 @@ class ChatApi {
   /// isActive, isWaiting, billedSeconds, chargedSoFar.
   Future<ChatSession> fetchSession() async {
     final res = await ApiClient.instance.get('/chat_session.php');
-    return ChatSession.fromJson(res.data as Map<String, dynamic>);
+    final raw = res.data;
+    final map = raw is Map<String, dynamic> ? raw : <String, dynamic>{};
+    return ChatSession.fromJson(map);
   }
 
   /// Fetch chat messages (polling — pass lastId for new only)
@@ -21,7 +23,16 @@ class ChatApi {
       '/messages.php',
       queryParameters: lastId != null ? {'after_id': lastId} : null,
     );
-    final list = res.data as List<dynamic>;
+    // Server may return plain List OR { messages: [...] }
+    final raw = res.data;
+    late List<dynamic> list;
+    if (raw is List) {
+      list = raw;
+    } else if (raw is Map<String, dynamic>) {
+      list = (raw['messages'] ?? raw['data'] ?? []) as List<dynamic>;
+    } else {
+      list = [];
+    }
     return list
         .map((e) => Message.fromJson(e as Map<String, dynamic>))
         .toList();
