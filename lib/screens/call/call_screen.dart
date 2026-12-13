@@ -215,6 +215,10 @@ class _CallScreenState extends ConsumerState<CallScreen>
     }
     c.loadRequest(Uri.parse(
         '${AppConstants.webCallPageUrl}?u=1&r=${_req?.requestId ?? 0}'));
+    // Screen off: keep this WebView's renderer alive (not only while visible)
+    if (platform is AndroidWebViewController) {
+      NativeAudio.keepWebViewAlive(platform.webViewIdentifier);
+    }
     setState(() => _web = c);
   }
 

@@ -25,6 +25,8 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+    <!-- Live call keeps the mic with the screen off (OngoingCallService) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
@@ -126,6 +128,13 @@
             android:foregroundServiceType="phoneCall" />
 
         <!-- ── Our CallInvitationActivity (over lock screen fallback) ── -->
+        <!-- Live call keep-alive: mic + CPU + Wi-Fi stay on with the screen
+             off ("Call in progress" notification) -->
+        <service
+            android:name=".OngoingCallService"
+            android:exported="false"
+            android:foregroundServiceType="microphone|phoneCall" />
+
         <activity
             android:name=".CallInvitationActivity"
             android:exported="false"

@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
 
 /**
  * Dedicated full-screen Activity for incoming calls.
@@ -42,6 +43,12 @@ class CallInvitationActivity : FlutterActivity() {
             // Extra so MainActivity / Flutter knows this was a call launch
             putExtra("show_incoming_call", true)
         }
+    }
+
+    /** Own Flutter engine: needs the call audio channel + keep-alive too. */
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        CallAudioChannel.register(this, flutterEngine)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -80,6 +87,8 @@ class CallInvitationActivity : FlutterActivity() {
         // Stop the foreground service when this Activity is destroyed
         val stopIntent = Intent(this, CallForegroundService::class.java)
         stopIntent.action = CallForegroundService.ACTION_STOP
-        startService(stopIntent)
+        try { startService(stopIntent) } catch (_: Exception) {}
+        // The call (and its Flutter engine) ends with this Activity
+        if (isFinishing) OngoingCallService.stop(this)
     }
 }

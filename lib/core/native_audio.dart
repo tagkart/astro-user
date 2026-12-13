@@ -16,8 +16,14 @@ class NativeAudio {
     try { await _ch.invokeMethod('setSpeaker', {'on': on}); } catch (_) {}
   }
 
-  /// Back to normal media mode.
+  /// Back to normal media mode. Also stops the keep-alive service.
   static Future<void> endCall() async {
     try { await _ch.invokeMethod('endCall'); } catch (_) {}
+  }
+
+  /// Keep the hidden call WebView's renderer at "important" priority even
+  /// while it is not visible (screen off), so Android does not kill it.
+  static Future<void> keepWebViewAlive(int webViewId) async {
+    try { await _ch.invokeMethod('keepWebViewAlive', {'id': webViewId}); } catch (_) {}
   }
 }
