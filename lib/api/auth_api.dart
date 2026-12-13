@@ -73,9 +73,22 @@ class AuthApi {
     });
   }
 
-  /// Send forgot-password reset link to email
+  /// Forgot password step 1: email a 6-digit reset code
   Future<void> forgotPassword({required String email}) async {
     await ApiClient.instance.post('/forgot_password.php', data: {'email': email});
+  }
+
+  /// Forgot password step 2: reset code + new password
+  Future<void> resetPassword({
+    required String email,
+    required String otp,
+    required String password,
+  }) async {
+    await ApiClient.instance.post('/reset_password.php', data: {
+      'email': email,
+      'otp': otp,
+      'password': password,
+    });
   }
 
   /// Register FCM device token for push notifications

@@ -62,6 +62,7 @@ class _VerifyOtpScreenState extends ConsumerState<VerifyOtpScreen> {
       final result = await AuthApi.instance
           .verifyOtp(email: widget.email, otp: otp);
       await ref.read(authProvider.notifier).onRegistered(result.token, result.user);
+      PendingRegistration.clear(); // don't keep the password in memory
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(

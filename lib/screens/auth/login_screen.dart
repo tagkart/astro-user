@@ -79,7 +79,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   validator: (v) {
                     if (v == null || v.trim().isEmpty)
                       return 'Please enter your email';
-                    if (!RegExp(r'^[\w\.\-]+@([\w\-]+\.)+[a-zA-Z]{2,}$')
+                    if (!RegExp(r'^[\w\.\-+]+@([\w\-]+\.)+[a-zA-Z]{2,}$')
                         .hasMatch(v.trim()))
                       return 'Enter a valid email address';
                     return null;
