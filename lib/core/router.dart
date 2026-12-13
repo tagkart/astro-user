@@ -12,6 +12,7 @@ import '../screens/auth/forgot_password_screen.dart';
 import '../screens/appointment/appointment_screen.dart';
 import '../screens/chat/chat_screen.dart';
 import '../screens/history/history_screen.dart';
+import '../screens/videos/videos_screen.dart';
 import '../screens/settings/settings_screen.dart';
 import '../screens/settings/edit_profile_screen.dart';
 import '../screens/settings/change_password_screen.dart';
@@ -56,6 +57,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/chat',
             builder: (_, __) => const ChatScreen(),
+          ),
+          GoRoute(
+            path: '/videos',
+            builder: (_, __) => const VideosScreen(),
           ),
           GoRoute(
             path: '/history',

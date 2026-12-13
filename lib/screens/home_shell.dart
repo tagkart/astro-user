@@ -10,6 +10,7 @@ class HomeShell extends StatelessWidget {
     '/home',
     '/appointment',
     '/chat',
+    '/videos',
     '/history',
     '/settings',
   ];
@@ -56,6 +57,11 @@ class HomeShell extends StatelessWidget {
               icon: Icon(Icons.chat_bubble_outline_rounded),
               selectedIcon: Icon(Icons.chat_bubble_rounded),
               label: 'Chat',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.ondemand_video_outlined),
+              selectedIcon: Icon(Icons.ondemand_video_rounded),
+              label: 'Videos',
             ),
             NavigationDestination(
               icon: Icon(Icons.manage_history_outlined),
