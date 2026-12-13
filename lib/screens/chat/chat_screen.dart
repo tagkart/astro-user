@@ -247,6 +247,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             onCallTap: () => _onCallTap(session),
           ),
 
+          // Wallet + Add Fund (same as the website chat page)
+          _BalanceStrip(
+            session: session,
+            onAddFund: () async {
+              await context.push('/settings/recharge');
+              if (mounted) ref.read(chatProvider.notifier).refresh();
+            },
+          ),
+
           // ── Stop banner (active session) ──────────────────────────────
           if (session.isActive)
             _StopBanner(
@@ -1499,6 +1508,95 @@ class _LoginRequiredView extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// -- Balance strip: wallet + minutes + Add Fund ------------------------------
+class _BalanceStrip extends StatelessWidget {
+  final ChatSession session;
+  final VoidCallback onAddFund;
+  const _BalanceStrip({required this.session, required this.onAddFund});
+
+  @override
+  Widget build(BuildContext context) {
+    final mins = session.freeSeconds;
+    final minsText = mins < 60
+        ? '$mins sec'
+        : (mins % 60 == 0 ? '${mins ~/ 60} min' : '${mins ~/ 60} min ${mins % 60} sec');
+    return Container(
+      color: AppColors.primaryLight,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+      child: Row(
+        children: [
+          const Icon(Icons.account_balance_wallet_outlined,
+              size: 15, color: AppColors.primary),
+          const SizedBox(width: 6),
+          Text(
+            '\u20B9${session.walletBalance.toStringAsFixed(2)}',
+            style: const TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: AppColors.primary,
+            ),
+          ),
+          if (mins > 0) ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
+                color: AppColors.success.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.hourglass_bottom_rounded,
+                      size: 11, color: AppColors.success),
+                  const SizedBox(width: 3),
+                  Text(
+                    minsText,
+                    style: const TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.success,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const Spacer(),
+          GestureDetector(
+            onTap: onAddFund,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                gradient: AppColors.primaryGradient,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.add_circle_outline, size: 14, color: Colors.white),
+                  SizedBox(width: 4),
+                  Text(
+                    'Add Fund',
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
