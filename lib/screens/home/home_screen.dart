@@ -18,6 +18,13 @@ class HomeScreen extends ConsumerWidget {
     final astrologer = homeState.astrologer;
     final reviews =
         homeState.reviews.isEmpty ? Review.placeholders : homeState.reviews;
+    final loggedIn = ref.watch(isAuthenticatedProvider);
+
+    // Login / logout: reload, so the new-user offer shows only to users who
+    // can still use it (the server hides it after the first call).
+    ref.listen<bool>(isAuthenticatedProvider, (prev, next) {
+      if (prev != next) ref.read(homeProvider.notifier).fetch();
+    });
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -35,6 +42,18 @@ class HomeScreen extends ConsumerWidget {
                   const SizedBox(height: 12),
                   _PromoBanner(astrologer: astrologer),
                   const SizedBox(height: 10),
+                  // New user offer (admin-set minutes, hidden once used)
+                  if (astrologer.hasFirstCallOffer) ...[
+                    FirstCallOfferBanner(
+                      label: astrologer.firstCallFreeLabel.isNotEmpty
+                          ? astrologer.firstCallFreeLabel
+                          : '${(astrologer.firstCallFreeSeconds / 60).round()} min',
+                      astrologerName: astrologer.name,
+                      loggedIn: loggedIn,
+                      onTap: () => context.go(loggedIn ? '/chat' : '/signup'),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                   _PersonalizedBanner(
                     astrologer: astrologer,
                     onTap: () => context.go('/appointment'),
@@ -709,6 +728,211 @@ class _ReviewCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ── New user offer banner ─────────────────────────────────────────────────────
+/// "🎁 NEW USER OFFER · Your First Call is 5 min FREE" — gold card with a
+/// moving shine. Minutes come from the admin setting (server), and the server
+/// hides the offer for users who already had a call.
+class FirstCallOfferBanner extends StatefulWidget {
+  final String label;           // e.g. "5 min"
+  final String astrologerName;
+  final bool loggedIn;
+  final VoidCallback onTap;
+
+  const FirstCallOfferBanner({
+    super.key,
+    required this.label,
+    required this.astrologerName,
+    required this.loggedIn,
+    required this.onTap,
+  });
+
+  @override
+  State<FirstCallOfferBanner> createState() => _FirstCallOfferBannerState();
+}
+
+class _FirstCallOfferBannerState extends State<FirstCallOfferBanner>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _shine = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2600),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _shine.dispose();
+    super.dispose();
+  }
+
+  static const _gold = [Color(0xFFF59E0B), Color(0xFFFDE68A), Color(0xFFF59E0B)];
+
+  @override
+  Widget build(BuildContext context) {
+    final name = widget.astrologerName.trim().isEmpty
+        ? 'Astro Bhushan'
+        : widget.astrologerName.trim();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: Container(
+          // Gold gradient border
+          padding: const EdgeInsets.all(1.8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: const LinearGradient(colors: _gold),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFF59E0B).withOpacity(0.25),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14.2),
+            child: Stack(
+              children: [
+                Container(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xFFFFFAF0), Colors.white],
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Color(0xFFFEF3C7),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Text('🎁', style: TextStyle(fontSize: 24)),
+                      ),
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
+                              'NEW USER OFFER',
+                              style: TextStyle(
+                                fontFamily: 'Poppins',
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.2,
+                                color: Color(0xFFD97706),
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Text.rich(
+                              TextSpan(
+                                text: 'Your First Call is ',
+                                children: [
+                                  TextSpan(
+                                    text: '${widget.label} FREE',
+                                    style: const TextStyle(color: AppColors.primary),
+                                  ),
+                                ],
+                              ),
+                              maxLines: 2,
+                              style: const TextStyle(
+                                fontFamily: 'Poppins',
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                height: 1.2,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Talk to $name ji. After that, pay only per second.',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.caption
+                                  .copyWith(color: AppColors.textSecondary),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              widget.loggedIn
+                                  ? Icons.phone_in_talk_rounded
+                                  : Icons.person_add_alt_1_rounded,
+                              size: 15,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              widget.loggedIn ? 'Call' : 'Join',
+                              style: const TextStyle(
+                                fontFamily: 'Poppins',
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Moving shine
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: AnimatedBuilder(
+                      animation: _shine,
+                      builder: (_, __) {
+                        final t = Curves.easeInOut.transform(
+                            (_shine.value * 1.6).clamp(0.0, 1.0));
+                        return FractionalTranslation(
+                          translation: Offset(-1.2 + t * 2.6, 0),
+                          child: Transform(
+                            transform: Matrix4.skewX(-0.35),
+                            child: FractionallySizedBox(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: 0.35,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(colors: [
+                                    Colors.white.withOpacity(0),
+                                    Colors.white.withOpacity(0.55),
+                                    Colors.white.withOpacity(0),
+                                  ]),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

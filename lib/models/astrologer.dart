@@ -23,6 +23,15 @@ class AstrologerInfo {
   /// Banner sub-text (admin-managed)
   final String bannerSubtitle;
 
+  /// New user offer: first call free for this many seconds (admin-set).
+  /// 0 = hide the offer (off, or this user already had a call).
+  final int firstCallFreeSeconds;
+
+  /// Ready text from the server, e.g. "5 min" / "1 min 30 sec".
+  final String firstCallFreeLabel;
+
+  bool get hasFirstCallOffer => firstCallFreeSeconds > 0;
+
   const AstrologerInfo({
     required this.name,
     required this.bio,
@@ -38,6 +47,8 @@ class AstrologerInfo {
     this.bannerImageUrl,
     this.bannerTitle = 'Get Personalized Guidance Today',
     this.bannerSubtitle = 'Vedic Astrology · Tarot · Vastu · Numerology',
+    this.firstCallFreeSeconds = 0,
+    this.firstCallFreeLabel = '',
   });
 
   factory AstrologerInfo.fromJson(Map<String, dynamic> json) => AstrologerInfo(
@@ -59,6 +70,9 @@ class AstrologerInfo {
             'Get Personalized Guidance Today',
         bannerSubtitle: json['banner_subtitle'] as String? ??
             'Vedic Astrology · Tarot · Vastu · Numerology',
+        firstCallFreeSeconds:
+            int.tryParse('${json['first_call_free_seconds'] ?? 0}') ?? 0,
+        firstCallFreeLabel: json['first_call_free_label']?.toString() ?? '',
       );
 
   /// Fallback placeholder used before API loads
