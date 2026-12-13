@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Astro Bhushan — New Screens (Dec 2026)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Poppins',sans-serif;background:#0D0D1A;}
+:root{
+  --p:#8B0D1A;--pm:#BF1A2F;--pl:#F9EEF0;
+  --bg:#F6F6F8;--sv:#F2F2F5;--card:#fff;
+  --txt:#1A1A1A;--sec:#6B6B6B;--hint:#AAA;
+  --brd:#E8E8EC;--div:#F0F0F3;
+  --ok:#198754;--err:#DC3545;--rzp:#528FF0;--warn:#FFC107;
+  --chat:#EFE7DF;--seen:#4FC3F7;
+}
+.ms{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;display:inline-block;white-space:nowrap;direction:ltr;-webkit-font-smoothing:antialiased;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;}
+.ms.f{font-variation-settings:'FILL' 1,'wght' 500,'GRAD' 0,'opsz' 24;}
+
+/* Page */
+.page-h{text-align:center;color:#fff;padding:32px 20px 6px;font-size:23px;font-weight:700;}
+.page-s{text-align:center;color:#888;margin-bottom:6px;font-size:12.5px;}
+.legend-top{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px auto 0;max-width:900px;padding:0 16px;}
+.legend-top span{font-size:10.5px;color:#ddd;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);padding:4px 10px;border-radius:20px;}
+.legend-top b{color:#4ADE80;font-weight:600;}
+.sec-wrap{text-align:center;}
+.sec-t{color:rgba(255,255,255,.88);font-size:12px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;background:rgba(139,13,26,.4);padding:8px 24px;border-radius:20px;display:inline-block;margin:30px auto 18px;}
+.grid{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;padding:0 18px 30px;}
+.sw{display:flex;flex-direction:column;align-items:center;gap:8px;width:292px;}
+.sl{color:#fff;font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;background:var(--p);padding:4px 13px;border-radius:20px;white-space:nowrap;}
+.sl.new::after{content:'NEW';margin-left:6px;background:#4ADE80;color:#0D0D1A;border-radius:10px;padding:0 6px;font-size:8.5px;}
+.sl.fix::after{content:'FIXED';margin-left:6px;background:var(--warn);color:#0D0D1A;border-radius:10px;padding:0 6px;font-size:8.5px;}
+.note{color:#aaa;font-size:10.5px;line-height:1.5;text-align:center;max-width:280px;}
+.note b{color:#fff;font-weight:600;}
+
+/* Phone */
+.ph{width:292px;height:604px;background:var(--bg);border-radius:34px;border:7px solid #08080F;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.65);display:flex;flex-direction:column;position:relative;}
+.ph.dk{background:#1A1A2E;} .ph.blk{background:#000;}
+.sb{background:var(--p);height:22px;display:flex;align-items:center;justify-content:space-between;padding:0 13px;flex-shrink:0;}
+.sb span{color:#fff;font-size:9px;} .sb.dk{background:#111;} .sb.blk{background:#000;}
+.ab{background:var(--p);padding:10px 14px;display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.ab .t{color:#fff;font-size:15px;font-weight:600;flex:1;}
+.ab .ms{color:#fff;font-size:19px;}
+.nb{height:58px;background:var(--card);border-top:1px solid var(--div);display:flex;flex-shrink:0;}
+.nbi{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;}
+.nbi .ic{width:34px;height:24px;border-radius:12px;display:flex;align-items:center;justify-content:center;}
+.nbi .ms{font-size:19px;color:#8E8E93;} .nbi .lb{font-size:9px;color:#8E8E93;}
+.nbi.on .ic{background:var(--pl);} .nbi.on .ms{color:var(--p);} .nbi.on .lb{color:var(--p);font-weight:600;}
+.bd{flex:1;overflow:hidden;background:var(--bg);}
+.bd.wh{background:#fff;}
+
+/* Chat header */
+.cbar{background:var(--p);padding:8px 13px;display:flex;align-items:center;gap:9px;flex-shrink:0;}
+.cdp{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:17px;position:relative;flex-shrink:0;}
+.cdp .d{position:absolute;bottom:0;right:0;width:9px;height:9px;border-radius:50%;border:1.5px solid #fff;}
+.cdp .d.on{background:var(--ok);} .cdp .d.off{background:var(--err);}
+.cbar > div:nth-child(2){min-width:0;flex:1;}
+.cnm{color:#fff;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .cst{color:rgba(255,255,255,.82);font-size:9.5px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ccb{margin-left:auto;color:#fff;font-size:21px;}
+
+/* Messages */
+.msgs{flex:1;background:var(--chat);padding:10px;display:flex;flex-direction:column;gap:6px;overflow:hidden;}
+.msg{max-width:75%;padding:7px 11px 5px;font-size:11px;line-height:1.45;border-radius:12px;box-shadow:0 2px 4px rgba(0,0,0,.06);width:fit-content;}
+.msg.a{background:var(--p);color:#fff;align-self:flex-start;border-bottom-left-radius:2px;}
+.msg.u{background:#fff;color:var(--txt);align-self:flex-end;border-bottom-right-radius:2px;}
+.msg .ft{display:flex;justify-content:flex-end;align-items:center;gap:3px;margin-top:2px;}
+.msg .tm{font-size:8px;opacity:.6;}
+.tick{font-size:12px !important;color:var(--sec);}
+.tick.seen{color:var(--seen);}
+.sysm{align-self:center;background:rgba(0,0,0,.1);color:#555;border-radius:20px;padding:5px 12px;font-size:9.5px;font-style:italic;text-align:center;max-width:90%;}
+.imgm{align-self:flex-start;border-radius:12px;overflow:hidden;position:relative;width:160px;cursor:pointer;}
+.imgm .ph2{height:110px;background:linear-gradient(135deg,#f6d365,#fda085 45%,#8B0D1A);display:flex;align-items:center;justify-content:center;font-size:34px;}
+.imgm .zoom{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.45);color:#fff;border-radius:12px;padding:2px 7px;font-size:8.5px;display:flex;align-items:center;gap:2px;}
+.imgm .zoom .ms{font-size:11px;}
+.tap{position:absolute;width:34px;height:34px;border-radius:50%;border:2px solid #fff;background:rgba(255,255,255,.35);box-shadow:0 0 0 6px rgba(255,255,255,.2);animation:tp 1.4s ease-out infinite;}
+@keyframes tp{0%{transform:scale(.7);opacity:1;}100%{transform:scale(1.25);opacity:0;}}
+.dim-note{position:absolute;left:0;right:0;text-align:center;}
+
+/* Live / waiting bars */
+.stopb{background:#1A1A1A;padding:6px 12px;display:flex;align-items:center;gap:5px;flex-shrink:0;}
+.stopb .dot{width:6px;height:6px;border-radius:50%;background:var(--err);}
+.stopb .inf{flex:1;font-size:9px;color:#fff;}
+.stopb .btn{background:var(--err);color:#fff;font-size:9.5px;font-weight:700;padding:3px 10px;border-radius:20px;}
+.waitb{background:#FFF3CD;padding:6px 12px;display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.spin{width:11px;height:11px;border-radius:50%;border:2px solid #856404;border-top-color:transparent;animation:spin .8s linear infinite;flex-shrink:0;}
+.spin.p{border-color:var(--p);border-top-color:transparent;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.waitb .t2{font-size:9px;color:#856404;flex:1;}
+.waitb .cx{background:var(--err);color:#fff;font-size:8.5px;font-weight:700;padding:3px 9px;border-radius:14px;}
+.waitbar{background:var(--card);border-top:1px solid var(--div);padding:10px 14px 12px;flex-shrink:0;text-align:center;}
+.waitbar .r{display:flex;align-items:center;justify-content:center;gap:8px;font-size:11px;color:var(--txt);}
+.waitbar .s{font-size:9px;color:var(--sec);margin-top:2px;}
+.cancel-o{margin-top:9px;border:1.5px solid var(--err);color:var(--err);border-radius:10px;padding:8px;font-size:11.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:5px;}
+.cancel-o .ms{font-size:16px;}
+
+/* Input bar */
+.inbar{background:var(--card);border-top:1px solid var(--div);padding:6px 8px;display:flex;gap:4px;align-items:center;flex-shrink:0;}
+.inbar .att{color:var(--p);font-size:20px;padding:3px;}
+.inbar .in2{flex:1;background:var(--bg);border-radius:20px;padding:8px 12px;font-size:11px;color:var(--sec);}
+.inbar .snd{width:34px;height:34px;border-radius:50%;background:var(--p);display:flex;align-items:center;justify-content:center;}
+.inbar .snd .ms{color:#fff;font-size:17px;}
+
+/* Empty */
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;padding:16px;background:var(--chat);}
+.empty .e{font-size:36px;} .empty .t3{font-size:13.5px;font-weight:600;color:var(--txt);}
+.empty .s3{font-size:10px;color:var(--sec);line-height:1.5;} .empty .wl{font-size:10.5px;font-weight:600;color:var(--txt);margin-top:3px;}
+
+/* ── NEW: Chat | Call bar ── */
+.ccbar{background:var(--card);border-top:1px solid var(--div);padding:9px 13px 12px;flex-shrink:0;}
+.offn{display:flex;align-items:center;justify-content:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--err);}
+.offn .d{width:7px;height:7px;border-radius:50%;background:var(--err);}
+.offh{text-align:center;font-size:9px;color:var(--sec);margin:1px 0 7px;}
+.halves{display:flex;gap:9px;}
+.hb{flex:1;border-radius:13px;padding:9px 6px;display:flex;align-items:center;justify-content:center;gap:7px;color:#fff;}
+.hb .ms{font-size:19px;color:#fff;}
+.hb .l{font-size:13px;font-weight:700;line-height:1.1;} .hb .r{font-size:9px;opacity:.9;}
+.hb.chat{background:var(--p);} .hb.call{background:var(--ok);}
+.hb.fade.chat{background:rgba(139,13,26,.45);} .hb.fade.call{background:rgba(25,135,84,.45);}
+
+/* Sheet */
+.dim{background:rgba(0,0,0,.45);position:absolute;inset:0;z-index:10;}
+.sheet{background:#fff;border-radius:20px 20px 0 0;padding:16px 16px 24px;position:absolute;bottom:0;left:0;right:0;z-index:20;}
+.sheet .grab{width:36px;height:4px;border-radius:4px;background:#ddd;margin:-6px auto 10px;}
+.sheet .h3s{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--txt);}
+.sheet .h3s .ms{color:var(--p);font-size:19px;}
+.sheet .ss{font-size:9.5px;color:var(--sec);margin:2px 0 11px;}
+.opt{border-radius:11px;padding:11px;display:flex;align-items:center;gap:9px;margin-bottom:8px;}
+.opt.n{background:var(--pl);border:1px solid rgba(139,13,26,.18);}
+.opt.u{background:#FFF8E7;border:1px solid rgba(255,193,7,.45);}
+.opt .oi{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.opt.n .oi{background:rgba(139,13,26,.1);} .opt.n .oi .ms{color:var(--p);}
+.opt.u .oi{background:rgba(255,193,7,.16);} .opt.u .oi .ms{color:var(--warn);}
+.opt .ol{font-size:11.5px;font-weight:600;color:var(--txt);} .opt.u .ol{color:#8a6d00;}
+.opt .os2{font-size:9px;color:var(--sec);}
+.opt .orr{margin-left:auto;text-align:right;}
+.opt .rn{font-size:12.5px;font-weight:700;} .opt.n .rn{color:var(--p);} .opt.u .rn{color:#d9a300;}
+.opt .pm{font-size:8px;color:var(--sec);}
+.wbx{background:var(--bg);border-radius:8px;padding:8px 10px;display:flex;align-items:center;gap:6px;margin-top:4px;}
+.wbx .ms{color:var(--p);font-size:15px;} .wbx span{font-size:10.5px;font-weight:600;color:var(--txt);}
+
+/* Snackbar */
+.snack{position:absolute;left:10px;right:10px;bottom:70px;z-index:30;border-radius:10px;padding:10px 12px;font-size:10.5px;color:#fff;display:flex;align-items:center;gap:7px;box-shadow:0 6px 16px rgba(0,0,0,.25);}
+.snack.g{background:var(--ok);} .snack.r{background:var(--err);} .snack .ms{font-size:16px;color:#fff;}
+
+/* Full-screen image */
+.fsimg{flex:1;display:flex;align-items:center;justify-content:center;position:relative;background:#000;}
+.fsimg .pic{width:100%;height:300px;background:linear-gradient(135deg,#f6d365,#fda085 45%,#8B0D1A);display:flex;align-items:center;justify-content:center;font-size:64px;}
+.fshint{position:absolute;bottom:22px;left:0;right:0;display:flex;justify-content:center;gap:8px;}
+.fshint span{background:rgba(255,255,255,.12);color:#fff;font-size:9.5px;border-radius:14px;padding:4px 10px;display:flex;align-items:center;gap:4px;}
+.fshint .ms{font-size:13px;}
+
+/* Call */
+.cwrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.pw{position:relative;display:flex;align-items:center;justify-content:center;margin-bottom:16px;}
+.pr{position:absolute;border-radius:50%;border:1.5px solid rgba(139,13,26,.5);animation:pl 1.4s ease-out infinite;}
+.pr1{width:132px;height:132px;} .pr2{width:152px;height:152px;animation-delay:.4s;}
+@keyframes pl{0%{transform:scale(.9);opacity:.8;}100%{transform:scale(1.1);opacity:0;}}
+.cdp2{width:110px;height:110px;border-radius:50%;background:rgba(139,13,26,.35);border:2px solid rgba(139,13,26,.6);display:flex;align-items:center;justify-content:center;font-size:46px;font-weight:700;color:#fff;position:relative;z-index:1;}
+.cdp2.s{width:96px;height:96px;font-size:40px;margin-bottom:12px;}
+.cn2{font-size:18.5px;font-weight:700;color:#fff;}
+.rng{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:rgba(255,255,255,.7);}
+.bell{animation:bs .5s ease-in-out infinite alternate;display:inline-block;}
+@keyframes bs{0%{transform:rotate(-10deg);}100%{transform:rotate(10deg);}}
+.pill{background:rgba(255,255,255,.1);border-radius:17px;padding:6px 14px;margin-top:10px;text-align:center;font-size:10px;color:#fff;}
+.ctm{font-size:38px;font-weight:300;color:#fff;letter-spacing:4px;margin-top:8px;}
+.cinf{background:rgba(255,255,255,.1);border-radius:17px;padding:6px 15px;margin-top:7px;text-align:center;}
+.cinf .r2{font-size:10.5px;color:#fff;} .cinf .f2{font-size:9.5px;color:#4ADE80;font-weight:600;margin-top:1px;}
+.cinf .f2.muted{color:rgba(255,255,255,.45);font-weight:400;}
+.gift{margin-top:8px;background:rgba(74,222,128,.15);border:1px solid rgba(74,222,128,.5);color:#4ADE80;font-size:9.5px;font-weight:600;border-radius:14px;padding:4px 11px;display:flex;align-items:center;gap:4px;}
+.gift .ms{font-size:13px;}
+.cbtns{display:flex;align-items:center;justify-content:space-evenly;width:100%;padding:0 20px;margin-bottom:34px;}
+.cb2{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.cb2 .c{width:46px;height:46px;border-radius:50%;border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;}
+.cb2 .c .ms{font-size:19px;color:#fff;}
+.cb2 .c.g{background:rgba(25,135,84,.2);border-color:rgba(25,135,84,.6);} .cb2 .c.g .ms{color:#4ADE80;}
+.cb2 .c.y{background:rgba(255,193,7,.2);border-color:rgba(255,193,7,.6);} .cb2 .c.y .ms{color:var(--warn);}
+.cb2 span{font-size:9px;color:rgba(255,255,255,.65);}
+.endc{width:60px;height:60px;border-radius:50%;background:var(--err);display:flex;align-items:center;justify-content:center;box-shadow:0 0 16px rgba(220,53,69,.45);}
+.endc .ms{font-size:25px;color:#fff;font-variation-settings:'FILL' 1,'wght' 500;}
+
+/* Lock screen notification */
+.lock{flex:1;background:radial-gradient(circle at 30% 20%,#2a1830,#07070c 70%);display:flex;flex-direction:column;align-items:center;padding-top:42px;}
+.lock .clk{font-size:52px;font-weight:300;color:#fff;letter-spacing:1px;}
+.lock .dt{font-size:11px;color:rgba(255,255,255,.7);margin-bottom:22px;}
+.ntf{width:254px;background:rgba(255,255,255,.92);border-radius:16px;padding:10px 12px;}
+.ntf .top{display:flex;align-items:center;gap:6px;font-size:9px;color:var(--sec);}
+.ntf .top .ic{width:16px;height:16px;border-radius:50%;background:var(--p);color:#fff;display:flex;align-items:center;justify-content:center;font-size:9px;}
+.ntf .ti{font-size:12px;font-weight:600;color:var(--txt);margin-top:5px;display:flex;justify-content:space-between;}
+.ntf .ti .chr{color:var(--ok);font-weight:600;font-size:11px;}
+.ntf .tx{font-size:10px;color:var(--sec);margin-top:1px;}
+.scr-off{margin-top:auto;margin-bottom:26px;display:flex;flex-direction:column;align-items:center;gap:6px;}
+.wave{display:flex;gap:3px;align-items:flex-end;height:22px;}
+.wave i{width:4px;background:#4ADE80;border-radius:2px;animation:wv 1s ease-in-out infinite;}
+.wave i:nth-child(2){animation-delay:.15s;} .wave i:nth-child(3){animation-delay:.3s;} .wave i:nth-child(4){animation-delay:.45s;} .wave i:nth-child(5){animation-delay:.6s;}
+@keyframes wv{0%,100%{height:6px;}50%{height:22px;}}
+.scr-off span{font-size:9.5px;color:rgba(255,255,255,.7);}
+
+/* Pay */
+.sumb{margin:12px 14px 0;background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:13px;}
+.sumb .tt{font-size:12.5px;font-weight:600;color:var(--txt);display:flex;align-items:center;gap:6px;padding-bottom:8px;border-bottom:1px solid var(--div);margin-bottom:6px;}
+.sumb .tt .ms{color:var(--p);font-size:18px;}
+.srow{display:flex;padding:2px 0;font-size:10.5px;} .srow .l{width:64px;color:var(--sec);} .srow .v{flex:1;color:var(--txt);} .srow .vb{flex:1;color:var(--p);font-weight:700;}
+.payb{margin:10px 14px 0;background:var(--card);border-radius:12px;padding:12px;border:1px solid var(--brd);}
+.payb .h{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;}
+.payb .n2{font-size:11.5px;font-weight:600;color:var(--txt);display:flex;align-items:center;gap:5px;}
+.payb .n2 .ms{font-size:16px;}
+.payb .bal{font-size:10px;font-weight:700;color:var(--p);}
+.warnb{background:#FFF3CD;border-radius:8px;padding:8px;font-size:9.5px;color:#856404;margin-bottom:8px;line-height:1.4;}
+.btn{border-radius:10px;padding:10px;text-align:center;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:5px;color:#fff;}
+.btn .ms{font-size:16px;color:#fff;}
+.btn.p{background:var(--p);} .btn.dis{background:#cfcfd4;color:#fff;} .btn.rzp{background:var(--rzp);}
+.backl{text-align:center;font-size:11px;color:var(--p);font-weight:600;margin-top:12px;}
+
+/* In-app payment browser */
+.pab{background:var(--p);padding:9px 12px;display:flex;align-items:center;gap:9px;flex-shrink:0;}
+.pab .ms{color:#fff;font-size:20px;} .pab .t{color:#fff;font-size:12.5px;font-weight:600;flex:1;display:flex;align-items:center;gap:5px;}
+.pab .t .ms{font-size:14px;opacity:.75;}
+.prog{height:3px;background:rgba(255,255,255,.25);flex-shrink:0;} .prog i{display:block;height:100%;width:70%;background:#fff;}
+.rzpage{flex:1;background:#fff;display:flex;flex-direction:column;}
+.rzh{background:#0B2545;padding:12px 14px;color:#fff;}
+.rzh .m{font-size:11px;opacity:.8;} .rzh .a{font-size:20px;font-weight:700;margin-top:2px;}
+.rzsec{padding:10px 14px 4px;font-size:9.5px;font-weight:600;color:var(--sec);letter-spacing:.4px;text-transform:uppercase;}
+.upi{display:flex;gap:8px;padding:0 14px;}
+.upi div{flex:1;border:1px solid var(--brd);border-radius:10px;padding:9px 4px;text-align:center;font-size:9px;color:var(--txt);}
+.upi .lg{width:28px;height:28px;border-radius:8px;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;}
+.mrow{margin:6px 14px 0;border:1px solid var(--brd);border-radius:10px;padding:10px;display:flex;align-items:center;gap:9px;font-size:11px;color:var(--txt);}
+.mrow .ms{color:var(--rzp);font-size:18px;} .mrow .ar{margin-left:auto;color:var(--sec);font-size:16px;}
+.rzfoot{margin-top:auto;padding:10px;text-align:center;font-size:8.5px;color:var(--sec);border-top:1px solid var(--div);}
+.result{flex:1;background:#f6f2f0;display:flex;flex-direction:column;align-items:center;padding-top:60px;}
+.result .ok{width:70px;height:70px;border-radius:50%;background:var(--ok);color:#fff;font-size:36px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+.result h4{font-size:16px;margin-top:16px;color:#252525;} .result p{font-size:10.5px;color:#555;margin-top:6px;text-align:center;padding:0 26px;line-height:1.6;}
+.retbar{background:var(--ok);padding:10px 12px;display:flex;align-items:center;gap:8px;color:#fff;font-size:11px;flex-shrink:0;}
+.retbar .ms{font-size:18px;color:#fff;} .retbar .b{margin-left:auto;font-weight:700;}
+
+/* Auth */
+.big-ico{width:70px;height:70px;border-radius:50%;background:var(--pl);display:flex;align-items:center;justify-content:center;margin:26px auto 0;}
+.big-ico .ms{font-size:34px;color:var(--p);}
+.h2c{text-align:center;font-size:15.5px;font-weight:600;color:var(--txt);margin-top:14px;}
+.subc{text-align:center;font-size:10.5px;color:var(--sec);margin-top:4px;line-height:1.6;padding:0 20px;}
+.fld{margin:0 22px 11px;}
+.fld .in{border:1px solid var(--brd);border-radius:10px;background:#fff;display:flex;align-items:center;padding:0 12px;height:42px;font-size:11.5px;color:var(--txt);}
+.fld .in .ms{color:var(--p);font-size:18px;margin-right:8px;}
+.fld .in .ph3{color:var(--hint);} .fld .in .eye{margin-left:auto;color:var(--sec);font-size:17px;margin-right:0;}
+.fld .lbl{font-size:9.5px;color:var(--sec);margin:0 0 3px 2px;}
+.okbox{margin:16px 22px 12px;background:rgba(25,135,84,.08);border-radius:10px;padding:10px;font-size:10px;color:var(--ok);line-height:1.5;}
+.otpin{margin:0 22px 11px;border:1px solid var(--brd);border-radius:10px;height:46px;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:700;letter-spacing:10px;color:var(--p);background:#fff;}
+.pbtn{display:flex;margin:8px 22px 0;background:var(--p);color:#fff;border-radius:10px;height:44px;align-items:center;justify-content:center;font-size:13px;font-weight:600;gap:6px;}
+.link-r{text-align:center;margin-top:14px;font-size:11px;color:var(--sec);}
+.link-r b{color:var(--p);font-weight:600;}
+
+/* Settings */
+.profc{margin:12px 14px 0;background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:13px;display:flex;align-items:center;gap:11px;}
+.pav2{width:50px;height:50px;border-radius:50%;background:var(--p);color:#fff;font-size:21px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.profc .pn{font-size:13px;font-weight:600;color:var(--txt);} .profc .pe{font-size:9.5px;color:var(--sec);margin-top:1px;}
+.uid{display:inline-block;background:var(--pl);color:var(--p);font-size:9.5px;font-weight:700;border-radius:6px;padding:2px 8px;margin-top:4px;}
+.wcard2{margin:10px 14px 0;border-radius:12px;background:linear-gradient(135deg,#8B0D1A,#BF1A2F);padding:14px;color:#fff;}
+.wcard2 .wl2{display:flex;align-items:center;gap:5px;font-size:10px;opacity:.85;} .wcard2 .wl2 .ms{font-size:14px;}
+.wcard2 .amt{font-size:22px;font-weight:700;margin:3px 0 9px;}
+.rchb{background:#fff;color:var(--p);border-radius:10px;padding:9px;text-align:center;font-size:11.5px;font-weight:600;}
+.txh{margin:12px 16px 6px;font-size:12px;font-weight:600;color:var(--txt);}
+.txr{margin:5px 14px 0;background:var(--card);border:1px solid var(--brd);border-radius:10px;padding:8px 10px;display:flex;align-items:center;gap:9px;}
+.txr .tic{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.txr .tic.c{background:rgba(25,135,84,.1);} .txr .tic.d{background:rgba(220,53,69,.1);}
+.txr .tic .ms{font-size:14px;} .txr .tic.c .ms{color:var(--ok);} .txr .tic.d .ms{color:var(--err);}
+.txr .td{flex:1;min-width:0;} .txr .td .a{font-size:10.5px;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.txr .td .b{font-size:8.5px;color:var(--sec);margin-top:1px;}
+.txr .ta{font-size:11.5px;font-weight:700;} .txr .ta.c{color:var(--ok);} .txr .ta.d{color:var(--err);}
+.vmore{text-align:center;margin:8px 0 2px;font-size:10.5px;font-weight:700;color:var(--p);text-decoration:underline;display:flex;align-items:center;justify-content:center;gap:3px;}
+.vmore .ms{font-size:11px;text-decoration:none;}
+.menu-g{margin:10px 14px 0;background:var(--card);border:1px solid var(--brd);border-radius:12px;}
+.mi2{display:flex;align-items:center;gap:11px;padding:9px 13px;font-size:12px;color:var(--txt);}
+.mi2 .ms{font-size:18px;color:var(--p);} .mi2 .a2{margin-left:auto;color:var(--sec);font-size:16px;}
+.mdiv{height:1px;background:var(--div);margin-left:46px;}
+
+/* Desktop card (admin web) */
+.desk{width:600px;max-width:94vw;background:#fff;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.5);overflow:hidden;}
+.desk .bar{background:#f1f1f4;padding:8px 12px;display:flex;align-items:center;gap:6px;}
+.desk .bar i{width:10px;height:10px;border-radius:50%;display:inline-block;} .desk .bar .u{margin-left:10px;font-size:10.5px;color:#777;background:#fff;border-radius:6px;padding:3px 10px;flex:1;}
+.desk .body{padding:20px 22px 22px;}
+.desk h3{font-size:16px;color:var(--txt);display:flex;align-items:center;gap:7px;margin-bottom:14px;} .desk h3 .ms{color:var(--p);}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.dfld label{display:block;font-size:11.5px;font-weight:500;color:var(--txt);margin-bottom:4px;}
+.dfld .in{border:1px solid #ddd;border-radius:8px;padding:8px 10px;font-size:12px;color:var(--txt);}
+.dfld.new .in{border:2px solid #4ADE80;background:#f3fff7;}
+.dhint{font-size:10.5px;color:#777;margin-top:6px;line-height:1.5;}
+.dsave{margin-top:16px;display:inline-block;background:var(--p);color:#fff;border-radius:8px;padding:9px 18px;font-size:12px;font-weight:600;}
+.newtag{background:#4ADE80;color:#0D0D1A;font-size:9px;font-weight:700;border-radius:10px;padding:1px 7px;margin-left:6px;}
+</style>
+</head>
+<body>
+
+<div class="page-h">🔮 Astro Bhushan — New Screens</div>
+<p class="page-s">New &amp; updated screens · same Material 3 design system as <code style="color:#bbb;">modern-app.html</code></p>
+<div class="legend-top">
+  <span><b>NEW</b> = new screen / feature</span>
+  <span><b style="color:#FFC107;">FIXED</b> = screen redesigned after a bug fix</span>
+  <span>Brand #8B0D1A · Poppins · Radius 10–13</span>
+</div>
+
+<!-- ═══════════════════════ CHAT ═══════════════════════ -->
+<div class="sec-wrap"><span class="sec-t">Chat</span></div>
+<div class="grid">
+
+<!-- 1. ONLINE: Chat | Call -->
+<div class="sw"><span class="sl new">Chat — Online · Chat | Call</span>
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>📶 🔋</span></div>
+  <div class="cbar"><div class="cdp">🧙<div class="d on"></div></div><div><div class="cnm">Astro Bhushan Suryakant Lawange</div><div class="cst">🟢 Online · Chat ₹10/min</div></div><span class="ms ccb">phone_in_talk</span></div>
+  <div class="empty">
+    <div class="e">🙏</div><div class="t3">Start your consultation</div>
+    <div class="s3">First 60 seconds free on every chat &amp; call.<br>After that, charged per second.</div>
+    <div class="wl">Wallet: ₹250.00</div>
+  </div>
+  <div class="ccbar">
+    <div class="halves">
+      <div class="hb chat"><span class="ms f">chat_bubble</span><div><div class="l">Chat</div><div class="r">₹10/min</div></div></div>
+      <div class="hb call"><span class="ms f">phone_in_talk</span><div><div class="l">Call</div><div class="r">₹12/min</div></div></div>
+    </div>
+  </div>
+  <div class="nb"><div class="nbi"><div class="ic"><span class="ms">home</span></div><div class="lb">Home</div></div><div class="nbi"><div class="ic"><span class="ms">event_available</span></div><div class="lb">Appointment</div></div><div class="nbi on"><div class="ic"><span class="ms f">chat_bubble</span></div><div class="lb">Chat</div></div><div class="nbi"><div class="ic"><span class="ms">manage_history</span></div><div class="lb">History</div></div><div class="nbi"><div class="ic"><span class="ms">settings</span></div><div class="lb">Settings</div></div></div>
+</div>
+<p class="note">Same as the website: <b>Chat</b> on the left half, <b>Call</b> on the right half, each with its rate.</p>
+</div>
+
+<!-- 2. OFFLINE: faded -->
+<div class="sw"><span class="sl new">Chat — Offline · Faded</span>
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>📶 🔋</span></div>
+  <div class="cbar"><div class="cdp">🧙<div class="d off"></div></div><div><div class="cnm">Astro Bhushan Suryakant Lawange</div><div class="cst">🔴 Offline · Chat ₹25/min</div></div><span class="ms ccb">phone_in_talk</span></div>
+  <div class="empty">
+    <div class="e">🙏</div><div class="t3">Start your consultation</div>
+    <div class="s3">First 60 seconds free on every chat &amp; call.<br>After that, charged per second.</div>
+    <div class="wl">Wallet: ₹250.00</div>
+  </div>
+  <div class="ccbar">
+    <div class="offn"><div class="d"></div>Astro Bhushan ji is offline</div>
+    <div class="offh">Tap Chat or Call for urgent consultation</div>
+    <div class="halves">
+      <div class="hb chat fade"><span class="ms f">chat_bubble</span><div><div class="l">Chat</div><div class="r">₹25/min</div></div></div>
+      <div class="hb call fade"><span class="ms f">phone_in_talk</span><div><div class="l">Call</div><div class="r">₹30/min</div></div></div>
+    </div>
+  </div>
+  <div class="nb"><div class="nbi"><div class="ic"><span class="ms">home</span></div><div class="lb">Home</div></div><div class="nbi"><div class="ic"><span class="ms">event_available</span></div><div class="lb">Appointment</div></div><div class="nbi on"><div class="ic"><span class="ms f">chat_bubble</span></div><div class="lb">Chat</div></div><div class="nbi"><div class="ic"><span class="ms">manage_history</span></div><div class="lb">History</div></div><div class="nbi"><div class="ic"><span class="ms">settings</span></div><div class="lb">Settings</div></div></div>
+</div>
+<p class="note">Offline: buttons fade, notice on top, rates switch to <b>urgent rates</b>. Buttons still work.</p>
+</div>
+
+<!-- 3. OFFLINE TAP → URGENT CARD -->
+<div class="sw"><span class="sl new">Offline · Tap Call → Urgent</span>
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>📶 🔋</span></div>
+  <div class="cbar"><div class="cdp">🧙<div class="d off"></div></div><div><div class="cnm">Astro Bhushan Suryakant Lawange</div><div class="cst">🔴 Offline · Chat ₹25/min</div></div><span class="ms ccb">phone_in_talk</span></div>
+  <div class="empty"><div class="e">🙏</div><div class="t3">Start your consultation</div></div>
+  <div class="ccbar"><div class="offn"><div class="d"></div>Astro Bhushan ji is offline</div><div class="offh">Tap Chat or Call for urgent consultation</div>
+    <div class="halves"><div class="hb chat fade"><span class="ms f">chat_bubble</span><div><div class="l">Chat</div><div class="r">₹25/min</div></div></div><div class="hb call fade"><span class="ms f">phone_in_talk</span><div><div class="l">Call</div><div class="r">₹30/min</div></div></div></div></div>
+  <div class="nb"></div>
+  <div class="dim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="h3s"><span class="ms f">phone_in_talk</span>Start Call</div>
+    <div class="ss">First 60 seconds free. After that, charged per second.</div>
+    <div class="opt u"><div class="oi"><span class="ms f">bolt</span></div><div><div class="ol">⚡ Urgent Call</div><div class="os2">Astrologer offline · urgent rate applies</div></div><div class="orr"><div class="rn">₹30/min</div><div class="pm">per min</div></div></div>
+    <div class="wbx"><span class="ms">account_balance_wallet</span><span>Wallet: ₹250.00</span></div>
+  </div>
+</div>
+<p class="note">Same flow as before: tapping a faded button opens the <b>urgent rate card</b>.</p>
+</div>
+
+<!-- 4. ACTIVE: bubbles fit text -->
+<div class="sw"><span class="sl fix">Chat — Active · Bubbles</span>
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>📶 🔋</span></div>
+  <div class="cbar"><div class="cdp">🧙<div class="d on"></div></div><div><div class="cnm">Astro Bhushan Suryakant Lawange</div><div class="cst">🟢 Online · Chat ₹10/min</div></div><span class="ms ccb">phone_in_talk</span></div>
+  <div class="stopb"><div class="dot"></div><div class="inf">Chat live · 02:15 · Charged ₹1.58 · First 60 sec free</div><div class="btn">Stop</div></div>
+  <div class="msgs">
+    <div class="sysm">Chat session started</div>
+    <div class="msg u">hi<div class="ft"><span class="tm">09:30</span><span class="ms tick seen">done_all</span></div></div>
+    <div class="msg a">Namaste ji 🙏<div class="ft"><span class="tm">09:30</span></div></div>
+    <div class="msg u">Mujhe career aur shaadi ke baare mein jaanna hai. Agle 2 saal kaise rahenge?<div class="ft"><span class="tm">09:31</span><span class="ms tick seen">done_all</span></div></div>
+    <div class="msg a">Janm tithi, samay aur jagah batayein.<div class="ft"><span class="tm">09:31</span></div></div>
+    <div class="msg u">ok<div class="ft"><span class="tm">09:32</span><span class="ms tick">done</span></div></div>
+  </div>
+  <div class="inbar"><span class="ms att">image</span><span class="ms att">attach_file</span><div class="in2">Type a message...</div><div class="snd"><span class="ms">send</span></div></div>
+</div>
+<p class="note">Bubble width now <b>follows the text</b> (“hi” is small, long text up to 75%). <span style="color:var(--seen);">✓✓ blue</span> = seen, ✓ = sent. System lines centred.</p>
+</div>
+
+<!-- 5. IMAGE IN CHAT + TAP -->
+<div class="sw"><span class="sl fix">Chat — Image · Tap</span>
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>📶 🔋</span></div>
+  <div class="cbar"><div class="cdp">🧙<div class="d on"></div></div><div><div class="cnm">Astro Bhushan Suryakant Lawange</div><div class="cst">🟢 Online · Chat ₹10/min</div></div><span class="ms ccb">phone_in_talk</span></div>
+  <div class="stopb"><div class="dot"></div><div class="inf">Chat live · 05:40 · Charged ₹4.67</div><div class="btn">Stop</div></div>
+  <div class="msgs">
+    <div class="msg a">Yeh aapki kundali hai 👇<div class="ft"><span class="tm">09:40</span></div></div>
+    <div class="imgm"><div class="ph2">🪐</div><div class="zoom"><span class="ms">zoom_out_map</span>Tap to view</div>
+      <div class="tap" style="left:62px;top:38px;"></div></div>
+    <div class="msg u">thank you ji<div class="ft"><span class="tm">09:41</span><span class="ms tick seen">done_all</span></div></div>
+  </div>
+  <div class="inbar"><span class="ms att">image</span><span class="ms att">attach_file</span><div class="in2">Type a message...</div><div class="snd"><span class="ms">send</span></div></div>
+</div>
+<p class="note">Image shows a loader while downloading. <b>Tap → opens full screen.</b> Server-saved images now load too (full URL fix).</p>
+</div>
+
+<!-- 6. FULL SCREEN IMAGE -->
+<div class="sw"><span class="sl new">Image — Full Screen</span>
+<div class="ph blk">
+  <div class="sb blk"><span>9:41</span><span>📶 🔋</span></div>
+  <div style="background:#000;padding:10px 12px;display:flex;align-items:center;flex-shrink:0;"><span class="ms" style="color:#fff;font-size:22px;">close</span></div>
+  <div class="fsimg">
+    <div class="pic">🪐</div>
+    <div class="fshint"><span><span class="ms">pinch</span>Pinch to zoom</span><span><span class="ms">touch_app</span>Double-tap 2.5×</span></div>
+  </div>
+</div>
+<p class="note">Black viewer, zoom up to 5×. <b>✕ or Back</b> returns to the chat.</p>
+</div>
+
+<!-- 7. WAITING + CANCEL -->
+<div class="sw"><span class="sl new">Chat — Waiting · Cancel</span>
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>📶 🔋</span></div>
+  <div class="cbar"><div class="cdp">🧙<div class="d on"></div></div><div><div class="cnm">Astro Bhushan Suryakant Lawange</div><div class="cst">🟢 Online · Chat ₹10/min</div></div><span class="ms ccb">phone_in_talk</span></div>
+  <div class="waitb"><div class="spin"></div><span style="font-size:11px;">🔔</span><div class="t2">Chat request sent · Ringing Astro Bhushan ji...</div><div class="cx">Cancel</div></div>
+  <div class="empty"><div class="e">🔔</div><div class="t3">Ringing...</div><div class="s3">Auto-cancel after 60 seconds</div></div>
+  <div class="waitbar">
+    <div class="r"><div class="spin p"></div>Waiting for astrologer to accept...</div>
+    <div class="s">You are not charged until the chat starts.</div>
+    <div class="cancel-o"><span class="ms">cancel</span>Cancel Request</div>
+  </div>
+</div>
+<p class="note">Cancel stops the ring on the <b>admin phone</b> too.</p>
+</div>
+
+<!-- 8. CHAT ENDED -->
+<div class="sw"><span class="sl fix">Chat — After Stop</span>
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>📶 🔋</span></div>
+  <div class="cbar"><div class="cdp">🧙<div class="d on"></div></div><div><div class="cnm">Astro Bhushan Suryakant Lawange</div><div class="cst">🟢 Online · Chat ₹10/min</div></div><span class="ms ccb">phone_in_talk</span></div>
+  <div class="msgs">
+    <div class="msg u">bahut dhanyawad 🙏<div class="ft"><span class="tm">09:52</span><span class="ms tick seen">done_all</span></div></div>
+    <div class="msg a">Shubh ho! 🌟<div class="ft"><span class="tm">09:52</span></div></div>
+    <div class="sysm">Chat session ended · 3 min · ₹20.00</div>
+  </div>
+  <div class="snack g" style="bottom:136px;"><span class="ms">check_circle</span>Chat ended. You can see it in History.</div>
+  <div class="ccbar"><div class="halves"><div class="hb chat"><span class="ms f">chat_bubble</span><div><div class="l">Chat</div><div class="r">₹10/min</div></div></div><div class="hb call"><span class="ms f">phone_in_talk</span><div><div class="l">Call</div><div class="r">₹12/min</div></div></div></div></div>
+  <div class="nb"><div class="nbi"><div class="ic"><span class="ms">home</span></div><div class="lb">Home</div></div><div class="nbi"><div class="ic"><span class="ms">event_available</span></div><div class="lb">Appointment</div></div><div class="nbi on"><div class="ic"><span class="ms f">chat_bubble</span></div><div class="lb">Chat</div></div><div class="nbi"><div class="ic"><span class="ms">manage_history</span></div><div class="lb">History</div></div><div class="nbi"><div class="ic"><span class="ms">settings</span></div><div class="lb">Settings</div></div></div>
+</div>
+<p class="note">No more black screen: user <b>stays on the chat</b>, sees the summary line and the Chat | Call buttons again.</p>
+</div>
+
+</div>
+
+<!-- ═══════════════════════ CALL ═══════════════════════ -->
+<div class="sec-wrap"><span class="sec-t">Call</span></div>
+<div class="grid">
+
+<div class="sw"><span class="sl fix">Call — Ringing</span>
+<div class="ph dk">
+  <div class="sb dk"><span>9:41</span><span>📶 🔋</span></div>
+  <div class="cwrap">
+    <div class="pw"><div class="pr pr1"></div><div class="pr pr2"></div><div class="cdp2">A</div></div>
+    <div class="cn2">Astro Bhushan</div>
+    <div class="rng"><span class="bell">🔔</span>Ringing...<span class="bell">🔔</span></div>
+    <div class="pill">₹12/min · First 60 sec free · Auto-cancel 60s</div>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:30px;"><div class="endc"><span class="ms">call_end</span></div><span style="font-size:10px;color:rgba(255,255,255,.7);">Cancel</span></div>
+</div>
+<p class="note">Rings the admin app <b>and</b> web panel. Cancel also stops the admin's ring.</p>
+</div>
+
+<div class="sw"><span class="sl new">Call — New User · Free</span>
+<div class="ph dk">
+  <div class="sb dk"><span>9:41</span><span>📶 🔋</span></div>
+  <div class="cwrap">
+    <div class="cdp2 s">A</div>
+    <div class="cn2">Astro Bhushan</div>
+    <div class="ctm">01:48</div>
+    <div class="cinf"><div class="r2">₹12/min · Charged ₹0.00</div><div class="f2">🟢 Free · 192s remaining</div></div>
+    <div class="gift"><span class="ms f">redeem</span>First call: 5 min free</div>
+  </div>
+  <div class="cbtns">
+    <div class="cb2"><div class="c"><span class="ms">mic</span></div><span>Mute</span></div>
+    <div class="endc"><span class="ms">call_end</span></div>
+    <div class="cb2"><div class="c"><span class="ms">hearing</span></div><span>Earpiece</span></div>
+  </div>
+</div>
+<p class="note">Free seconds come from the server: everyone 60 s, a <b>new user's first call</b> what admin sets (here 300 s).</p>
+</div>
+
+<div class="sw"><span class="sl">Call — Billing</span>
+<div class="ph dk">
+  <div class="sb dk"><span>9:41</span><span>📶 🔋</span></div>
+  <div class="cwrap">
+    <div class="cdp2 s">A</div>
+    <div class="cn2">Astro Bhushan</div>
+    <div class="ctm">04:22</div>
+    <div class="cinf"><div class="r2">₹12/min · Charged ₹40.40</div><div class="f2 muted">First 60 sec free</div></div>
+  </div>
+  <div class="cbtns">
+    <div class="cb2"><div class="c y"><span class="ms f">mic_off</span></div><span style="color:#FFC107;">Unmute</span></div>
+    <div class="endc"><span class="ms">call_end</span></div>
+    <div class="cb2"><div class="c g"><span class="ms f">volume_up</span></div><span style="color:#4ADE80;">Speaker</span></div>
+  </div>
+</div>
+<p class="note">Per-second charge from the server. Wallet over → server ends the call.</p>
+</div>
+
+<div class="sw"><span class="sl new">Call — Declined / Ended</span>
+<div class="ph dk">
+  <div class="sb dk"><span>9:41</span><span>📶 🔋</span></div>
+  <div class="cwrap">
+    <div style="font-size:46px;">📞</div>
+    <div class="cn2" style="margin-top:12px;">Astro Bhushan</div>
+    <div style="font-size:12px;color:rgba(255,255,255,.72);text-align:center;padding:0 30px;margin-top:8px;line-height:1.5;">Astrologer is unavailable right now. Please try again later.</div>
+    <div class="pill" style="margin-top:14px;">Duration 00:00 · Charged ₹0.00</div>
+  </div>
+  <div style="text-align:center;color:#fff;font-size:14px;margin-bottom:38px;">Close</div>
+</div>
+<p class="note">Clear message for declined, no answer, low balance or call ended. Closes by itself after 3 s.</p>
+</div>
+
+<div class="sw"><span class="sl new">Screen Off · Call Continues</span>
+<div class="ph blk">
+  <div class="sb blk"><span>9:41</span><span>📶 🔋</span></div>
+  <div class="lock">
+    <div class="clk">9:45</div><div class="dt">Sunday, 13 December</div>
+    <div class="ntf">
+      <div class="top"><div class="ic">ॐ</div>Astro Bhushan · now</div>
+      <div class="ti">Call in progress <span class="chr">04:22</span></div>
+      <div class="tx">Astro Bhushan ji · tap to return to the call</div>
+    </div>
+    <div class="scr-off"><div class="wave"><i></i><i></i><i></i><i></i><i></i></div><span>Audio keeps flowing with the screen off</span></div>
+  </div>
+</div>
+<p class="note">Ongoing-call service + wake lock + Wi-Fi lock (user &amp; admin app). Disappears when the call ends.</p>
+</div>
+
+</div>
+
+<!-- ═══════════════════════ PAYMENT ═══════════════════════ -->
+<div class="sec-wrap"><span class="sec-t">Payment · Razorpay inside the app</span></div>
+<div class="grid">
+
+<div class="sw"><span class="sl fix">Step 4 · Wallet OR Razorpay</span>
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>📶 🔋</span></div>
+  <div class="ab"><div class="t">Appointment</div></div>
+  <div class="bd">
+    <div class="sumb">
+      <div class="tt"><span class="ms">event_available</span>Booking Summary</div>
+      <div class="srow"><span class="l">Service</span><span class="v">Vedic Astrology</span></div>
+      <div class="srow"><span class="l">Date</span><span class="v">Mon, 21 Dec 2026</span></div>
+      <div class="srow"><span class="l">Slot</span><span class="v">10:00 AM – 11:10 AM</span></div>
+      <div class="srow"><span class="l">Duration</span><span class="v">60 min</span></div>
+      <div class="srow"><span class="l">Amount</span><span class="vb">₹1,000.00</span></div>
+    </div>
+    <div class="payb">
+      <div class="h"><span class="n2"><span class="ms" style="color:var(--p);">account_balance_wallet</span>Pay from Wallet</span><span class="bal">Balance: ₹250.00</span></div>
+      <div class="warnb">Insufficient balance (need ₹750.00 more). You can pay directly online below.</div>
+      <div class="btn dis"><span class="ms">account_balance_wallet</span>Pay ₹1000 from Wallet</div>
+    </div>
+    <div class="payb" style="border:1.5px solid rgba(82,143,240,.45);">
+      <div class="n2" style="margin-bottom:3px;"><span class="ms" style="color:var(--rzp);">credit_card</span>Pay Online</div>
+      <div style="font-size:9.5px;color:var(--sec);margin-bottom:8px;">UPI · Credit/Debit Card · Net Banking</div>
+      <div class="btn rzp"><span class="ms">lock</span>Pay ₹1000 with Razorpay</div>
+    </div>
+    <div class="backl">← Change details</div>
+  </div>
+</div>
+<p class="note">Razorpay is <b>always</b> offered (before: only when wallet was short). “Change details” goes back to Step 3.</p>
+</div>
+
+<div class="sw"><span class="sl new">In-App Payment · Razorpay</span>
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>📶 🔋</span></div>
+  <div class="pab"><span class="ms">close</span><div class="t"><span class="ms">lock</span>Pay ₹1000 · Vedic Astrology</div></div>
+  <div class="prog"><i></i></div>
+  <div class="rzpage">
+    <div class="rzh"><div class="m">Astro Bhushan</div><div class="a">₹1,000.00</div></div>
+    <div class="rzsec">UPI — pay with app</div>
+    <div class="upi">
+      <div><div class="lg" style="background:#1a73e8;">G</div>GPay</div>
+      <div><div class="lg" style="background:#5f259f;">Pe</div>PhonePe</div>
+      <div><div class="lg" style="background:#00baf2;">P</div>Paytm</div>
+      <div><div class="lg" style="background:#ff6f00;">B</div>BHIM</div>
+    </div>
+    <div class="rzsec">Other methods</div>
+    <div class="mrow"><span class="ms">qr_code_2</span>UPI ID / QR<span class="ms ar">chevron_right</span></div>
+    <div class="mrow"><span class="ms">credit_card</span>Card<span class="ms ar">chevron_right</span></div>
+    <div class="mrow"><span class="ms">account_balance</span>Net Banking<span class="ms ar">chevron_right</span></div>
+    <div class="rzfoot">🔒 Secured by Razorpay</div>
+  </div>
+</div>
+<p class="note">Opens <b>inside the app</b> — no external browser. UPI apps (GPay, PhonePe…) open and come back here.</p>
+</div>
+
+<div class="sw"><span class="sl new">Payment Done · Back to App</span>
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>📶 🔋</span></div>
+  <div class="pab"><span class="ms">close</span><div class="t"><span class="ms">lock</span>Pay ₹1000 · Vedic Astrology</div></div>
+  <div class="result">
+    <div class="ok">✓</div>
+    <h4>Appointment confirmed</h4>
+    <p>Your appointment is booked and a confirmation email has been sent.</p>
+  </div>
+  <div class="retbar"><span class="ms f">check_circle</span>Returning to the app…<span class="b">Back to app</span></div>
+</div>
+<p class="note">Server verifies the payment, then the screen <b>closes by itself</b> → Step 5 “Appointment Confirmed”. Same for wallet recharge.</p>
+</div>
+
+</div>
+
+<!-- ═══════════════════════ AUTH ═══════════════════════ -->
+<div class="sec-wrap"><span class="sec-t">Forgot Password · 2 steps in the app</span></div>
+<div class="grid">
+
+<div class="sw"><span class="sl fix">Forgot Password · Step 1</span>
+<div class="ph" style="background:#fff;">
+  <div class="sb"><span>9:41</span><span>📶 🔋</span></div>
+  <div class="ab"><span class="ms">arrow_back</span><div class="t">Forgot Password</div></div>
+  <div class="bd wh">
+    <div class="big-ico"><span class="ms">lock_reset</span></div>
+    <div class="h2c">Reset Your Password</div>
+    <div class="subc">Enter your registered email.<br>We'll send you a 6-digit reset code.</div>
+    <div style="height:20px"></div>
+    <div class="fld"><div class="in"><span class="ms">email</span>rahul@gmail.com</div></div>
+    <div class="pbtn">Send Reset Code</div>
+    <div class="link-r">Remember it? <b>Sign In</b></div>
+  </div>
+</div>
+<p class="note">Before: said “reset link sent” and stopped. Now a real code flow.</p>
+</div>
+
+<div class="sw"><span class="sl new">Forgot Password · Step 2</span>
+<div class="ph" style="background:#fff;">
+  <div class="sb"><span>9:41</span><span>📶 🔋</span></div>
+  <div class="ab"><span class="ms">arrow_back</span><div class="t">Forgot Password</div></div>
+  <div class="bd wh">
+    <div class="h2c" style="margin-top:16px;">Enter Reset Code</div>
+    <div class="subc">Enter the code sent to rahul@gmail.com and choose a new password.</div>
+    <div class="okbox">If rahul@gmail.com is registered, a 6-digit code has been sent. Check your inbox (and spam).</div>
+    <div class="otpin">482913</div>
+    <div class="fld"><div class="in"><span class="ms">lock</span>••••••••<span class="ms eye">visibility_off</span></div></div>
+    <div class="fld"><div class="in"><span class="ms">lock</span><span class="ph3">Confirm New Password</span></div></div>
+    <div class="pbtn">Reset Password</div>
+    <div class="link-r">Didn't get the code? <span style="color:var(--sec);">Resend in 42s</span></div>
+  </div>
+</div>
+<p class="note">Code + new password + confirm. Success → “Password changed” → Sign In.</p>
+</div>
+
+</div>
+
+<!-- ═══════════════════════ SETTINGS ═══════════════════════ -->
+<div class="sec-wrap"><span class="sec-t">Settings &amp; Transactions</span></div>
+<div class="grid">
+
+<div class="sw"><span class="sl fix">Settings · User ID + View more</span>
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>📶 🔋</span></div>
+  <div class="ab"><div class="t">Settings</div></div>
+  <div class="bd">
+    <div class="profc"><div class="pav2">R</div>
+      <div style="min-width:0;"><div class="pn">Rahul Verma</div><div class="pe">rahul@gmail.com</div><div class="pe">+91 98765 43210</div><div class="uid">User ID - U20263175</div></div>
+      <span class="ms" style="color:var(--p);font-size:20px;margin-left:auto;">chevron_right</span></div>
+    <div class="wcard2"><div class="wl2"><span class="ms">account_balance_wallet</span>Wallet Balance</div><div class="amt">₹ 250.00</div><div class="rchb">⊕ Recharge Wallet</div></div>
+    <div class="txh">Recent Transactions</div>
+    <div class="txr"><div class="tic c"><span class="ms">arrow_downward</span></div><div class="td"><div class="a">Wallet recharge (+10% bonus)</div></div><div class="ta c">+₹550</div></div>
+    <div class="txr"><div class="tic d"><span class="ms">arrow_upward</span></div><div class="td"><div class="a">Chat consultation (180 sec)</div></div><div class="ta d">-₹20</div></div>
+    <div class="vmore">View more..<span class="ms">arrow_forward_ios</span></div>
+    <div class="menu-g">
+      <div class="mi2"><span class="ms">person</span>Edit Profile<span class="ms a2">chevron_right</span></div><div class="mdiv"></div>
+      <div class="mi2"><span class="ms">lock</span>Change Password<span class="ms a2">chevron_right</span></div>
+    </div>
+  </div>
+  <div class="nb"><div class="nbi"><div class="ic"><span class="ms">home</span></div><div class="lb">Home</div></div><div class="nbi"><div class="ic"><span class="ms">event_available</span></div><div class="lb">Appointment</div></div><div class="nbi"><div class="ic"><span class="ms">chat_bubble</span></div><div class="lb">Chat</div></div><div class="nbi"><div class="ic"><span class="ms">manage_history</span></div><div class="lb">History</div></div><div class="nbi on"><div class="ic"><span class="ms f">settings</span></div><div class="lb">Settings</div></div></div>
+</div>
+<p class="note"><b>User ID - U20263175</b> under name / email / mobile. Only the latest <b>2</b> transactions + “View more..”.</p>
+</div>
+
+<div class="sw"><span class="sl new">All Transactions</span>
+<div class="ph">
+  <div class="sb"><span>9:41</span><span>📶 🔋</span></div>
+  <div class="ab"><span class="ms">arrow_back_ios</span><div class="t">All Transactions</div></div>
+  <div class="bd">
+    <div style="height:6px"></div>
+    <div class="txr"><div class="tic c"><span class="ms">arrow_downward</span></div><div class="td"><div class="a">Wallet recharge (+10% bonus)</div><div class="b">13 Dec 2026  09:20</div></div><div class="ta c">+₹550</div></div>
+    <div class="txr"><div class="tic d"><span class="ms">arrow_upward</span></div><div class="td"><div class="a">Chat consultation (180 sec, first 60 sec free)</div><div class="b">13 Dec 2026  09:52</div></div><div class="ta d">-₹20</div></div>
+    <div class="txr"><div class="tic d"><span class="ms">arrow_upward</span></div><div class="td"><div class="a">Audio call (262 sec, first 60 sec free)</div><div class="b">12 Dec 2026  18:05</div></div><div class="ta d">-₹40</div></div>
+    <div class="txr"><div class="tic d"><span class="ms">arrow_upward</span></div><div class="td"><div class="a">Appointment #57 — Vedic Astrology</div><div class="b">11 Dec 2026  11:30</div></div><div class="ta d">-₹1000</div></div>
+    <div class="txr"><div class="tic c"><span class="ms">arrow_downward</span></div><div class="td"><div class="a">Wallet recharge (coupon FIRST50)</div><div class="b">10 Dec 2026  20:14</div></div><div class="ta c">+₹550</div></div>
+    <div class="txr"><div class="tic c"><span class="ms">arrow_downward</span></div><div class="td"><div class="a">Wallet recharge</div><div class="b">02 Dec 2026  14:40</div></div><div class="ta c">+₹500</div></div>
+    <div style="text-align:center;font-size:9px;color:var(--sec);margin-top:10px;">↓ Pull to refresh</div>
+  </div>
+</div>
+<p class="note">Every transaction with date &amp; time. Green = credit, red = debit.</p>
+</div>
+
+</div>
+
+<!-- ═══════════════════════ ADMIN WEB ═══════════════════════ -->
+<div class="sec-wrap"><span class="sec-t">Admin Web Panel · Rates &amp; Profile</span></div>
+<div class="grid">
+<div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+<span class="sl new">New User First Call Free</span>
+<div class="desk">
+  <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span class="u">astrobhushan.com/admin/settings.php</span></div>
+  <div class="body">
+    <h3><span class="ms">payments</span>Per-Minute Rates</h3>
+    <div class="dgrid">
+      <div class="dfld"><label>Chat Rate (₹/min)</label><div class="in">10</div></div>
+      <div class="dfld"><label>Audio Call Rate (₹/min)</label><div class="in">12</div></div>
+      <div class="dfld"><label>Urgent Chat Rate (₹/min, when offline)</label><div class="in">25</div></div>
+      <div class="dfld"><label>Urgent Call Rate (₹/min, when offline)</label><div class="in">30</div></div>
+      <div class="dfld new"><label>New User First Call Free (seconds)<span class="newtag">NEW</span></label><div class="in">300</div></div>
+    </div>
+    <div class="dhint">A new user's first answered call is free for this many seconds (e.g. 300 = 5 min). After that it is charged per second. Leave empty or 0 to give everyone the normal 60 seconds free.</div>
+    <div class="dsave">Save Settings</div>
+  </div>
+</div>
+<p class="note" style="max-width:600px;">Missed / declined calls do not use up the offer. Applies to the website, admin app and user app (billing is on the server).</p>
+</div>
+</div>
+
+<div style="text-align:center;color:#555;font-size:10.5px;padding:10px 0 40px;line-height:1.9;">
+  <span style="color:#777;">21 screens · Chat 8 · Call 5 · Payment 3 · Auth 2 · Settings 2 · Admin web 1</span><br>
+  <span style="color:#666;">Matches what is built in the user app (commit 7bbe1f3) and the admin app (48d05ba)</span>
+</div>
+</body>
+</html>
