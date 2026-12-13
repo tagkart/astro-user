@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../api/chat_api.dart';
 import '../../core/app_colors.dart';
 import '../../core/app_text_styles.dart';
 import '../../core/constants.dart';
@@ -133,8 +132,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
     if (yes == true && mounted) {
       await ref.read(chatProvider.notifier).stopChat();
-      // Pop the chat screen so user doesn't land on a blank session-ended screen
-      if (mounted) Navigator.of(context).maybePop();
+      // Chat stays open: it shows the "Chat session ended · X min · ₹Y" line
+      // and the Start Chat button again (same as the website).
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Chat ended. You can see it in History.'),
+          backgroundColor: AppColors.success,
+        ));
+      }
     }
   }
 
@@ -173,28 +178,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       builder: (_) => _StartCallSheet(
         session: session,
         onCall: (urgent) async {
-          final messenger = ScaffoldMessenger.of(context);
-          final router    = GoRouter.of(context);
+          final router = GoRouter.of(context);
           Navigator.pop(context);
-
-          final res = await ChatApi.instance.requestCall(urgent: urgent);
-          if (res['ok'] != true) {
-            final errText = (res['error'] ?? 'Call failed') as String;
-            if (mounted) {
-              messenger.showSnackBar(SnackBar(
-                content: Text(errText),
-                backgroundColor: AppColors.danger,
-              ));
-            }
-            return;
-          }
-
-          if (mounted) {
-            router.push('/call', extra: {
-              'urgent': urgent,
-              'session': session,
-            });
-          }
+          // The call screen rings the astrologer, shows Ringing → Active
+          // (free seconds) → Billing, and handles errors (offline, low
+          // balance, declined, no answer).
+          await router.push('/call', extra: {
+            'urgent': urgent,
+            'session': session,
+          });
+          // Back from the call: refresh wallet + show the call log line
+          if (mounted) ref.read(chatProvider.notifier).refresh();
         },
       ),
     );

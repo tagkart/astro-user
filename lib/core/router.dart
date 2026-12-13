@@ -114,20 +114,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           final urgent = extra['urgent'] as bool? ?? false;
           final session = extra['session'] as ChatSession? ??
               const ChatSession();
-          final roomId = (extra['roomId'] as String?)?.isNotEmpty == true
-              ? extra['roomId'] as String
-              : null;
-          final token = (extra['token'] as String?)?.isNotEmpty == true
-              ? extra['token'] as String
-              : null;
-          final appId = (extra['appId'] as num?)?.toInt();
-          return CallScreen(
-            urgent: urgent,
-            session: session,
-            roomId: roomId,
-            token: token,
-            appId: appId,
-          );
+          // The call screen rings the astrologer itself (request_call.php)
+          return CallScreen(urgent: urgent, session: session);
         },
       ),
     ],

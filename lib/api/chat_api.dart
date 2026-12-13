@@ -84,9 +84,10 @@ class ChatApi {
     }
   }
 
-  /// Cancel a pending chat request (while admin is ringing / waiting).
+  /// Cancel a pending chat request (admin still ringing).
+  /// stop_chat.php cancels ringing requests and stops the admin's ring.
   Future<void> cancelRequest() async {
-    await ApiClient.instance.post('/cancel_chat_request.php');
+    await ApiClient.instance.post('/stop_chat.php');
   }
 
   /// Stop (end) the current chat session.
@@ -94,12 +95,107 @@ class ChatApi {
     await ApiClient.instance.post('/stop_chat.php');
   }
 
-  /// Request an audio call.
-  /// Returns the backend response: { ok, room_id, channel, app_id, token, user_id, status }.
-  Future<Map<String, dynamic>> requestCall({bool urgent = false}) async {
+  /// Ring the astrologer for an audio call.
+  /// Throws [AppException] with the server message (offline, low balance...).
+  Future<CallRequest> requestCall({bool urgent = false}) async {
     final res = await ApiClient.instance.post('/request_call.php', data: {
       'urgent': urgent ? 1 : 0,
     });
-    return res.data as Map<String, dynamic>;
+    final raw = res.data;
+    return CallRequest.fromJson(
+        raw is Map<String, dynamic> ? raw : <String, dynamic>{});
   }
+
+  /// Poll a call: ringing / accepted (+ live billing) / declined / ended.
+  /// While accepted this is also the billing heartbeat.
+  Future<CallStatus> callStatus(int requestId) async {
+    final res = await ApiClient.instance.get('/call_status.php',
+        queryParameters: {'request_id': requestId});
+    final raw = res.data;
+    return CallStatus.fromJson(
+        raw is Map<String, dynamic> ? raw : <String, dynamic>{});
+  }
+
+  /// Hang up (live) or give up (ringing). Charges the last seconds.
+  Future<void> endCall(int requestId) async {
+    await ApiClient.instance
+        .post('/end_call.php', data: {'request_id': requestId});
+  }
+}
+
+// ── Call models ───────────────────────────────────────────────────────────────
+
+int _int(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
+double _dbl(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
+
+/// Response of request_call.php
+class CallRequest {
+  final int requestId;
+  final String roomId;
+  final String token;
+  final int appId;
+  final String userId;
+
+  const CallRequest({
+    required this.requestId,
+    required this.roomId,
+    required this.token,
+    required this.appId,
+    required this.userId,
+  });
+
+  factory CallRequest.fromJson(Map<String, dynamic> j) => CallRequest(
+        requestId: _int(j['request_id']),
+        roomId: (j['room_id'] ?? j['channel'] ?? '').toString(),
+        token: (j['token'] ?? '').toString(),
+        appId: _int(j['app_id']),
+        userId: (j['user_id'] ?? '').toString(),
+      );
+}
+
+/// Response of call_status.php
+class CallStatus {
+  final String status; // ringing | accepted | declined | ended | missed | none
+  final String? reason; // low_balance | disconnected (when the server ended it)
+  final int elapsedSeconds;
+  final double totalCharged;
+  final int freeSeconds;
+  final double ratePerMinute;
+  final double balance;
+  final String roomId;
+  final String token;
+  final int appId;
+  final String userId;
+
+  const CallStatus({
+    required this.status,
+    this.reason,
+    this.elapsedSeconds = 0,
+    this.totalCharged = 0,
+    this.freeSeconds = 60,
+    this.ratePerMinute = 0,
+    this.balance = 0,
+    this.roomId = '',
+    this.token = '',
+    this.appId = 0,
+    this.userId = '',
+  });
+
+  bool get isRinging => status == 'ringing' || status == 'pending';
+  bool get isAccepted => status == 'accepted';
+  bool get isOver => !isRinging && !isAccepted;
+
+  factory CallStatus.fromJson(Map<String, dynamic> j) => CallStatus(
+        status: (j['status'] ?? 'none').toString(),
+        reason: j['reason']?.toString(),
+        elapsedSeconds: _int(j['elapsed_seconds']),
+        totalCharged: _dbl(j['total_charged']),
+        freeSeconds: j['free_seconds'] == null ? 60 : _int(j['free_seconds']),
+        ratePerMinute: _dbl(j['rate_per_minute']),
+        balance: _dbl(j['balance']),
+        roomId: (j['room_id'] ?? '').toString(),
+        token: (j['token'] ?? '').toString(),
+        appId: _int(j['app_id']),
+        userId: (j['user_id'] ?? '').toString(),
+      );
 }

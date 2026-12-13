@@ -1,39 +1,44 @@
 class Message {
   final int id;
   final String text;
-  final bool isFromAstrologer; // true = received (astrologer sent)
+  final String sender;         // 'user' | 'astrologer' | 'system'
   final DateTime createdAt;
-  final String? type; // text | image | file | system
+  final String? type;          // text | image | file | call
   final String? fileUrl;
-  final bool isRead; // true = admin/astrologer has read it
+  final bool isRead;           // user's message read by the astrologer
 
   const Message({
     required this.id,
     required this.text,
-    required this.isFromAstrologer,
+    required this.sender,
     required this.createdAt,
     this.type = 'text',
     this.fileUrl,
     this.isRead = false,
   });
 
-  bool get isSystem => type == 'system';
+  bool get isFromAstrologer => sender == 'astrologer';
+
+  /// Server log lines ("Chat session started", "Audio call ended · 2 min ·
+  /// ₹10", birth details) — shown centered, not as a chat bubble.
+  bool get isSystem => sender == 'system';
+
+  /// The server sends is_read as true/false; older rows may send 1/0.
+  static bool _flag(dynamic v) {
+    if (v is bool) return v;
+    if (v is num) return v != 0;
+    if (v is String) return v == '1' || v.toLowerCase() == 'true';
+    return false;
+  }
 
   factory Message.fromJson(Map<String, dynamic> json) => Message(
-        id: json['id'] as int,
-        text: json['message'] as String? ?? '',
-        isFromAstrologer: (json['sender'] as String? ?? 'user') == 'astrologer',
-        createdAt: DateTime.parse(
-            json['created_at'] as String? ?? DateTime.now().toIso8601String()),
-        type: json['type'] as String?,
-        fileUrl: json['file_url'] as String?,
-        isRead: (json['is_read'] as int?) == 1 ||
-            json['is_read'] == true,
+        id: int.tryParse(json['id'].toString()) ?? 0,
+        text: json['message']?.toString() ?? '',
+        sender: json['sender']?.toString() ?? 'user',
+        createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+            DateTime.now(),
+        type: json['type']?.toString(),
+        fileUrl: json['file_url']?.toString(),
+        isRead: _flag(json['is_read']),
       );
-
-  Map<String, dynamic> toJson() => {
-        'message': text,
-        'sender': 'user',
-        if (type != null) 'type': type,
-      };
 }

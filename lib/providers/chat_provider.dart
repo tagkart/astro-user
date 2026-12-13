@@ -55,42 +55,48 @@ class ChatNotifier extends StateNotifier<ChatState> {
   Timer? _msgTimer;      // polls new messages
   int _lastMessageId = 0;
 
-  /// Call when chat screen opens
+  /// Call when chat screen opens.
+  /// Session (rates, wallet, online) and messages load separately, so a
+  /// problem with one never hides the other.
   Future<void> init() async {
     state = state.copyWith(isLoadingSession: true, clearError: true);
+    String? err;
     try {
-      final results = await Future.wait([
-        ChatApi.instance.fetchSession(),
-        ChatApi.instance.fetchMessages(),
-      ]);
-      final session = results[0] as ChatSession;
-      final messages = results[1] as List<Message>;
-      _lastMessageId = messages.isNotEmpty ? messages.last.id : 0;
-      state = state.copyWith(
-        session: session,
-        messages: messages,
-        isLoadingSession: false,
-      );
-      _startPolling(session);
+      final session = await ChatApi.instance.fetchSession();
+      state = state.copyWith(session: session);
     } catch (e) {
-      state = state.copyWith(isLoadingSession: false, error: e.toString());
+      err = e.toString();
     }
+    try {
+      final messages = await ChatApi.instance.fetchMessages();
+      _lastMessageId = messages.isNotEmpty ? messages.last.id : 0;
+      state = state.copyWith(messages: messages);
+    } catch (e) {
+      err ??= e.toString();
+    }
+    state = state.copyWith(isLoadingSession: false, error: err);
+    _startPolling();
   }
 
-  void _startPolling(ChatSession session) {
+  /// Refresh now (e.g. back from a call: new wallet balance + call log line)
+  Future<void> refresh() async {
+    await _pollSession();
+    await _pollMessages();
+  }
+
+  /// Session every 4 s: online status, rates, wallet, waiting → active and
+  /// (while a chat is live) the billing heartbeat.
+  /// Messages every 4 s: astrologer replies, read ticks, system log lines.
+  void _startPolling() {
     _stopPolling();
-    // Always poll session for status updates
     _sessionTimer = Timer.periodic(
       AppConstants.messagePollInterval,
       (_) => _pollSession(),
     );
-    // Poll messages only if session is active
-    if (session.isActive) {
-      _msgTimer = Timer.periodic(
-        AppConstants.messagePollInterval,
-        (_) => _pollMessages(),
-      );
-    }
+    _msgTimer = Timer.periodic(
+      AppConstants.messagePollInterval,
+      (_) => _pollMessages(),
+    );
   }
 
   void _stopPolling() {
@@ -103,35 +109,35 @@ class ChatNotifier extends StateNotifier<ChatState> {
   Future<void> _pollSession() async {
     try {
       final session = await ChatApi.instance.fetchSession();
-      final wasWaiting = state.session.isWaiting;
-      final wasActive = state.session.isActive;
+      final wasLive = state.session.isActive || state.session.isWaiting;
       state = state.copyWith(session: session);
-
-      // Waiting → Active: start message polling
-      if ((wasWaiting || !wasActive) && session.isActive) {
-        _msgTimer?.cancel();
-        _msgTimer = Timer.periodic(
-          AppConstants.messagePollInterval,
-          (_) => _pollMessages(),
-        );
-      }
-      // Active → ended
-      if (wasActive && !session.isActive && !session.isWaiting) {
-        _msgTimer?.cancel();
+      // Waiting → active, or the chat just ended: pull the
+      // "Chat session started / ended" line right away
+      if (wasLive != (session.isActive || session.isWaiting) ||
+          session.isActive) {
+        await _pollMessages();
       }
     } catch (_) {}
   }
 
+  bool _fetchingMsgs = false;
+
   Future<void> _pollMessages() async {
+    if (_fetchingMsgs) return;
+    _fetchingMsgs = true;
     try {
       final fresh = await ChatApi.instance
           .fetchMessages(lastId: _lastMessageId);
-      if (fresh.isNotEmpty) {
-        _lastMessageId = fresh.last.id;
-        state =
-            state.copyWith(messages: [...state.messages, ...fresh]);
+      final known = state.messages.map((m) => m.id).toSet();
+      final add = fresh.where((m) => !known.contains(m.id)).toList();
+      if (add.isNotEmpty) {
+        _lastMessageId = add.last.id;
+        state = state.copyWith(messages: [...state.messages, ...add]);
       }
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      _fetchingMsgs = false;
+    }
   }
 
   /// Start chat — normal or urgent
@@ -142,33 +148,46 @@ class ChatNotifier extends StateNotifier<ChatState> {
       state = state.copyWith(isStarting: false, error: err);
       return err;
     }
-    // Refresh session immediately
-    final session = await ChatApi.instance.fetchSession();
-    state = state.copyWith(session: session, isStarting: false);
-    _startPolling(session);
+    // Refresh now: waiting (admin ringing) or active
+    try {
+      final session = await ChatApi.instance.fetchSession();
+      state = state.copyWith(session: session);
+    } catch (_) {}
+    state = state.copyWith(isStarting: false);
+    await _pollMessages();
+    _startPolling();
     return null;
   }
 
-  /// Cancel a pending chat request (user is waiting, admin hasn't accepted yet)
+  /// Cancel a pending chat request (user is waiting, admin hasn't accepted
+  /// yet). The server stops the ring on the admin phone.
   Future<void> cancelRequest() async {
     state = state.copyWith(isStopping: true);
     try {
       await ChatApi.instance.cancelRequest();
     } catch (_) {}
-    final session = await ChatApi.instance.fetchSession();
-    state = state.copyWith(session: session, isStopping: false);
-    _stopPolling();
+    await _afterStop();
   }
 
-  /// Stop chat
+  /// Stop chat (charges the last seconds on the server)
   Future<void> stopChat() async {
     state = state.copyWith(isStopping: true);
     try {
       await ChatApi.instance.stopChat();
     } catch (_) {}
-    final session = await ChatApi.instance.fetchSession();
-    state = state.copyWith(session: session, isStopping: false);
-    _stopPolling();
+    await _afterStop();
+  }
+
+  /// Keep polling after a stop: online status / wallet stay up to date and
+  /// the "Chat session ended" line appears.
+  Future<void> _afterStop() async {
+    try {
+      final session = await ChatApi.instance.fetchSession();
+      state = state.copyWith(session: session);
+    } catch (_) {}
+    state = state.copyWith(isStopping: false);
+    await _pollMessages();
+    if (_sessionTimer == null) _startPolling();
   }
 
   /// Send text
