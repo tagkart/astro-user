@@ -52,6 +52,34 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('History'),
+        actions: [
+          IconButton(
+            tooltip: 'Clear history',
+            icon: const Icon(Icons.delete_sweep_outlined),
+            onPressed: () async {
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Clear history?'),
+                  content: const Text(
+                      'Your call and chat history will be removed from your side only.'),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(ctx, false),
+                        child: const Text('Cancel')),
+                    TextButton(
+                        onPressed: () => Navigator.pop(ctx, true),
+                        child: const Text('Clear',
+                            style: TextStyle(color: AppColors.danger))),
+                  ],
+                ),
+              );
+              if (ok == true) {
+                await ref.read(historyProvider.notifier).clearAll();
+              }
+            },
+          ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(104),
           child: Column(

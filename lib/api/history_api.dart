@@ -5,6 +5,11 @@ class HistoryApi {
   HistoryApi._();
   static final HistoryApi instance = HistoryApi._();
 
+  /// Clear the history on the user's side only (the admin keeps every record)
+  Future<void> clearAll() async {
+    await ApiClient.instance.post('/clear_history.php');
+  }
+
   /// Fetch consultation history — calls and chat sessions
   /// with time + price deducted (like the website user section).
   /// [type] filter: null = all, 'audio' = calls, 'chat' = chats

@@ -43,6 +43,18 @@ class HistoryState {
 class HistoryNotifier extends StateNotifier<HistoryState> {
   HistoryNotifier() : super(const HistoryState());
 
+  /// Clear history (user side only)
+  Future<bool> clearAll() async {
+    try {
+      await HistoryApi.instance.clearAll();
+      state = state.copyWith(records: const []);
+      return true;
+    } catch (e) {
+      state = state.copyWith(error: e.toString());
+      return false;
+    }
+  }
+
   Future<void> fetch({String? filter}) async {
     final f = filter ?? state.filter;
     state = state.copyWith(isLoading: true, clearError: true, filter: f);

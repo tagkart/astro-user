@@ -8,6 +8,11 @@ class ChatApi {
   ChatApi._();
   static final ChatApi instance = ChatApi._();
 
+  /// Clear the chat on the user's side only (the admin keeps every message)
+  Future<void> clearChat() async {
+    await ApiClient.instance.post('/clear_chat.php');
+  }
+
   /// Fetch current session state — rates, wallet, online status,
   /// isActive, isWaiting, billedSeconds, chargedSoFar.
   Future<ChatSession> fetchSession() async {

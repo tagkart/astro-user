@@ -397,6 +397,35 @@ class _ChatAppBar extends ConsumerWidget {
               tooltip: 'Start Call',
               onPressed: onCallTap,
             ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert, color: Colors.white),
+            onSelected: (v) async {
+              if (v != 'clear') return;
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Clear chat?'),
+                  content: const Text(
+                      'Messages will be removed from your side only.'),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(ctx, false),
+                        child: const Text('Cancel')),
+                    TextButton(
+                        onPressed: () => Navigator.pop(ctx, true),
+                        child: const Text('Clear',
+                            style: TextStyle(color: AppColors.danger))),
+                  ],
+                ),
+              );
+              if (ok == true) {
+                await ref.read(chatProvider.notifier).clearChat();
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'clear', child: Text('Clear chat')),
+            ],
+          ),
         ],
       ),
     );
@@ -666,7 +695,7 @@ class _StartChatBar extends StatelessWidget {
                       icon: Icons.chat_bubble_rounded,
                       label: isStarting ? 'Starting...' : 'Chat',
                       rate: chatRate,
-                      color: AppColors.primary,
+                      color: const Color(0xFFF57C00), // orange
                       faded: !online,
                       loading: isStarting,
                       onTap: isStarting ? null : onChat,
@@ -743,7 +772,7 @@ class _ConsultButton extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontFamily: 'Poppins',
-                          fontSize: 14.5,
+                          fontSize: 10,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
                         )),
@@ -751,7 +780,7 @@ class _ConsultButton extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: 'Poppins',
-                          fontSize: 10.5,
+                          fontSize: 10,
                           color: Colors.white.withOpacity(0.9),
                         )),
                   ],

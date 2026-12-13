@@ -51,6 +51,18 @@ class ChatState {
 class ChatNotifier extends StateNotifier<ChatState> {
   ChatNotifier() : super(const ChatState());
 
+  /// Clear chat (user side only). Returns true when cleared.
+  Future<bool> clearChat() async {
+    try {
+      await ChatApi.instance.clearChat();
+      state = state.copyWith(messages: const []);
+      return true;
+    } catch (e) {
+      state = state.copyWith(error: e.toString());
+      return false;
+    }
+  }
+
   Timer? _sessionTimer;  // polls session state (waiting→active, billing)
   Timer? _msgTimer;      // polls new messages
   int _lastMessageId = 0;
