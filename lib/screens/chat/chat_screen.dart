@@ -285,7 +285,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             _StartChatBar(
               session: session,
               isStarting: chat.isStarting,
-              onTap: () => _showStartChatDialog(session),
+              // Online → normal rate sheet; offline → urgent rate card
+              onChat: () => _showStartChatDialog(session),
+              onCall: () => _onCallTap(session),
             )
           else if (session.isWaiting)
             _WaitingBar(
@@ -361,12 +363,16 @@ class _ChatAppBar extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      '· Chat ${(!session.astrologerOnline && session.hasUrgentChat) ? session.urgentChatRateLabel : session.chatRateLabel}',
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 10,
-                        color: Colors.white.withOpacity(0.85),
+                    Flexible(
+                      child: Text(
+                        '· Chat ${(!session.astrologerOnline && session.hasUrgentChat) ? session.urgentChatRateLabel : session.chatRateLabel}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 10,
+                          color: Colors.white.withOpacity(0.85),
+                        ),
                       ),
                     ),
                   ],
@@ -563,35 +569,187 @@ class _EmptyState extends StatelessWidget {
 }
 
 // ── Start Chat Bar (bottom before session starts) ─────────────────────────────
+/// Same as the website chat page: Chat (left half) + Call (right half).
+/// Offline: buttons are faded and "Astro Bhushan ji is offline" shows above,
+/// but they still work — the tap opens the sheet with the Urgent rate card.
 class _StartChatBar extends StatelessWidget {
   final ChatSession session;
   final bool isStarting;
-  final VoidCallback onTap;
-  const _StartChatBar(
-      {required this.session,
-      required this.isStarting,
-      required this.onTap});
+  final VoidCallback onChat;
+  final VoidCallback onCall;
+  const _StartChatBar({
+    required this.session,
+    required this.isStarting,
+    required this.onChat,
+    required this.onCall,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final online = session.astrologerOnline;
+    final showChat = session.chatEnabled;
+    final showCall = session.callEnabled;
+    final chatRate = (!online && session.hasUrgentChat)
+        ? session.urgentChatRateLabel
+        : session.chatRateLabel;
+    final callRate = (!online && session.hasUrgentCall)
+        ? session.urgentCallRateLabel
+        : session.callRateLabel;
+    final hasUrgent = session.hasUrgentChat || session.hasUrgentCall;
+
     return Container(
       color: AppColors.cardBg,
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-      child: ElevatedButton.icon(
-        onPressed: isStarting ? null : onTap,
-        icon: isStarting
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                    strokeWidth: 2, color: Colors.white))
-            : const Icon(Icons.chat_bubble_rounded),
-        label: Text(
-          isStarting
-              ? 'Starting...'
-              // Offline + urgent available → urgent rate; else normal rate
-              : 'Start Chat · ${(!session.astrologerOnline && session.hasUrgentChat) ? session.urgentChatRateLabel : session.chatRateLabel}',
-          style: const TextStyle(fontSize: 15),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // ── Offline notice ───────────────────────────────────────────────
+          if (!online) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                      color: AppColors.danger, shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 6),
+                const Flexible(
+                  child: Text(
+                    'Astro Bhushan ji is offline',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.danger,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (hasUrgent) ...[
+              const SizedBox(height: 2),
+              const Text(
+                'Tap Chat or Call for urgent consultation',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 10.5,
+                    color: AppColors.textSecondary),
+              ),
+            ],
+            const SizedBox(height: 8),
+          ],
+
+          if (!showChat && !showCall)
+            Text('Chat and call are not available right now.',
+                textAlign: TextAlign.center, style: AppTextStyles.bodySmall)
+          else
+            Row(
+              children: [
+                if (showChat)
+                  Expanded(
+                    child: _ConsultButton(
+                      icon: Icons.chat_bubble_rounded,
+                      label: isStarting ? 'Starting...' : 'Chat',
+                      rate: chatRate,
+                      color: AppColors.primary,
+                      faded: !online,
+                      loading: isStarting,
+                      onTap: isStarting ? null : onChat,
+                    ),
+                  ),
+                if (showChat && showCall) const SizedBox(width: 10),
+                if (showCall)
+                  Expanded(
+                    child: _ConsultButton(
+                      icon: Icons.phone_in_talk_rounded,
+                      label: 'Call',
+                      rate: callRate,
+                      color: AppColors.success,
+                      faded: !online,
+                      onTap: isStarting ? null : onCall,
+                    ),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One half of the Chat | Call bar.
+class _ConsultButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String rate;
+  final Color color;
+  final bool faded;    // astrologer offline: lighter, but still tappable
+  final bool loading;
+  final VoidCallback? onTap;
+
+  const _ConsultButton({
+    required this.icon,
+    required this.label,
+    required this.rate,
+    required this.color,
+    required this.faded,
+    this.loading = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = faded ? color.withOpacity(0.45) : color;
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              loading
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white))
+                  : Icon(icon, color: Colors.white, size: 20),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        )),
+                    Text(rate,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 10.5,
+                          color: Colors.white.withOpacity(0.9),
+                        )),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -802,27 +960,27 @@ class _MessageBubble extends StatelessWidget {
                 ? _FileBubble(url: message.fileUrl!, isAstro: isAstro)
                 : Padding(
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                    // IntrinsicWidth: the bubble is as wide as its text
+                    // ("hi" = small bubble), up to 75% of the screen.
+                    child: IntrinsicWidth(
+                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            message.text,
-                            style: TextStyle(
-                              fontFamily: 'Poppins',
-                              fontSize: 13,
-                              color: isAstro
-                                  ? Colors.white
-                                  : AppColors.textPrimary,
-                              height: 1.45,
-                            ),
+                        Text(
+                          message.text,
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 13,
+                            color: isAstro
+                                ? Colors.white
+                                : AppColors.textPrimary,
+                            height: 1.45,
                           ),
                         ),
                         const SizedBox(height: 3),
                         Row(
-                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.end,
                           children: [
                             Text(
                               timeStr,
@@ -850,6 +1008,7 @@ class _MessageBubble extends StatelessWidget {
                           ],
                         ),
                       ],
+                     ),
                     ),
                   ),
       ),
@@ -864,16 +1023,114 @@ class _ImageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: Image.network(
-        url,
-        width: 220,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => const Padding(
-          padding: EdgeInsets.all(12),
-          child: Icon(Icons.broken_image_rounded,
-              color: AppColors.textSecondary),
+    return GestureDetector(
+      // Tap → full-screen image (zoom with pinch / double tap)
+      onTap: () => Navigator.of(context, rootNavigator: true).push(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => _FullScreenImage(url: url),
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Image.network(
+          url,
+          width: 220,
+          fit: BoxFit.cover,
+          loadingBuilder: (_, child, progress) => progress == null
+              ? child
+              : const SizedBox(
+                  width: 220,
+                  height: 160,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: AppColors.primary),
+                  ),
+                ),
+          errorBuilder: (_, __, ___) => const Padding(
+            padding: EdgeInsets.all(12),
+            child: Icon(Icons.broken_image_rounded,
+                color: AppColors.textSecondary),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Full-screen chat image: black background, pinch / double-tap to zoom,
+/// close button and Android back to return to the chat.
+class _FullScreenImage extends StatefulWidget {
+  final String url;
+  const _FullScreenImage({required this.url});
+
+  @override
+  State<_FullScreenImage> createState() => _FullScreenImageState();
+}
+
+class _FullScreenImageState extends State<_FullScreenImage> {
+  final _zoom = TransformationController();
+  TapDownDetails? _tap;
+
+  @override
+  void dispose() {
+    _zoom.dispose();
+    super.dispose();
+  }
+
+  void _toggleZoom() {
+    if (_zoom.value.getMaxScaleOnAxis() > 1.01) {
+      _zoom.value = Matrix4.identity();
+      return;
+    }
+    final p = _tap?.localPosition ?? Offset.zero;
+    const s = 2.5;
+    _zoom.value = Matrix4.identity()
+      ..translate(-p.dx * (s - 1), -p.dy * (s - 1))
+      ..scale(s);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.close_rounded),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
+      body: GestureDetector(
+        onDoubleTapDown: (d) => _tap = d,
+        onDoubleTap: _toggleZoom,
+        child: SizedBox.expand(
+          child: InteractiveViewer(
+            transformationController: _zoom,
+            minScale: 1,
+            maxScale: 5,
+            child: Center(
+              child: Image.network(
+                widget.url,
+                fit: BoxFit.contain,
+                loadingBuilder: (_, child, progress) => progress == null
+                    ? child
+                    : const CircularProgressIndicator(color: Colors.white),
+                errorBuilder: (_, __, ___) => const Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.broken_image_rounded,
+                        color: Colors.white54, size: 56),
+                    SizedBox(height: 8),
+                    Text('Image could not be loaded',
+                        style: TextStyle(color: Colors.white70)),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -1004,10 +1261,13 @@ class _StartChatSheet extends StatelessWidget {
                 const Icon(Icons.account_balance_wallet_outlined,
                     size: 16, color: AppColors.primary),
                 const SizedBox(width: 8),
-                Text(
-                  'Wallet Balance: ₹${session.walletBalance.toStringAsFixed(2)}',
-                  style: AppTextStyles.bodyMedium
-                      .copyWith(fontWeight: FontWeight.w600),
+                Flexible(
+                  child: Text(
+                    'Wallet Balance: ₹${session.walletBalance.toStringAsFixed(2)}',
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.bodyMedium
+                        .copyWith(fontWeight: FontWeight.w600),
+                  ),
                 ),
               ],
             ),
@@ -1107,10 +1367,13 @@ class _StartCallSheet extends StatelessWidget {
               const Icon(Icons.account_balance_wallet_outlined,
                   size: 16, color: AppColors.primary),
               const SizedBox(width: 8),
-              Text(
-                'Wallet: ₹${session.walletBalance.toStringAsFixed(2)}',
-                style: AppTextStyles.bodyMedium
-                    .copyWith(fontWeight: FontWeight.w600),
+              Flexible(
+                child: Text(
+                  'Wallet: ₹${session.walletBalance.toStringAsFixed(2)}',
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodyMedium
+                      .copyWith(fontWeight: FontWeight.w600),
+                ),
               ),
             ]),
           ),

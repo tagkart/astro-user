@@ -31,6 +31,14 @@ class Message {
     return false;
   }
 
+  /// Files saved on the server come back as "/uploads/chat/x.jpg" (no host);
+  /// Cloudflare R2 files are already full URLs.
+  static String? _absUrl(String? url) {
+    if (url == null || url.isEmpty) return null;
+    if (url.startsWith('http://') || url.startsWith('https://')) return url;
+    return 'https://astrobhushan.com${url.startsWith('/') ? '' : '/'}$url';
+  }
+
   factory Message.fromJson(Map<String, dynamic> json) => Message(
         id: int.tryParse(json['id'].toString()) ?? 0,
         text: json['message']?.toString() ?? '',
@@ -38,7 +46,7 @@ class Message {
         createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ??
             DateTime.now(),
         type: json['type']?.toString(),
-        fileUrl: json['file_url']?.toString(),
+        fileUrl: _absUrl(json['file_url']?.toString()),
         isRead: _flag(json['is_read']),
       );
 }
