@@ -109,8 +109,14 @@ class WalletNotifier extends StateNotifier<WalletState> {
         offerId: offerId,
       );
       state = state.copyWith(isRecharging: false);
-      await fetch();
-      return data['payment_url'] as String?;
+      // Wallet is refreshed after the payment screen closes
+      final url = data['payment_url']?.toString() ?? '';
+      if (url.isEmpty) {
+        state = state.copyWith(
+            error: 'Could not start the payment. Please try again.');
+        return null;
+      }
+      return url;
     } catch (e) {
       state = state.copyWith(isRecharging: false, error: e.toString());
       return null;

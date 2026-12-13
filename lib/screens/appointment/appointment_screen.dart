@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/app_colors.dart';
 import '../../core/app_text_styles.dart';
 import '../../models/appointment.dart';
 import '../../providers/appointment_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../payment/payment_webview_screen.dart';
 
 class AppointmentScreen extends ConsumerStatefulWidget {
   const AppointmentScreen({super.key});
@@ -1031,79 +1031,51 @@ class _StepPay extends ConsumerStatefulWidget {
 }
 
 class _StepPayState extends ConsumerState<_StepPay> {
-  late final Razorpay _razorpay;
+  bool _paying = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _razorpay = Razorpay();
-    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _onPaymentSuccess);
-    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _onPaymentError);
-    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _onExternalWallet);
-  }
-
-  @override
-  void dispose() {
-    _razorpay.clear();
-    super.dispose();
-  }
-
-  void _onPaymentSuccess(PaymentSuccessResponse response) async {
-    // Verify signature on server → marks booking as paid
-    await ref.read(appointmentProvider.notifier).payRazorpay(
-      rzpOrderId:   response.orderId    ?? '',
-      rzpPaymentId: response.paymentId  ?? '',
-      rzpSignature: response.signature  ?? '',
-    );
-  }
-
-  void _onPaymentError(PaymentFailureResponse response) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(
-        'Payment failed: ${response.message ?? 'Unknown error'} '
-        '(code ${response.code})',
-      ),
-      backgroundColor: AppColors.danger,
-    ));
-  }
-
-  void _onExternalWallet(ExternalWalletResponse response) {
-    // User selected an external wallet (Paytm, etc.) — Razorpay handles it.
-    // Nothing extra needed on our end.
-  }
-
-  void _openRazorpayCheckout() {
-    final rzp = widget.order.razorpay!;
-    final options = <String, dynamic>{
-      'key':          rzp['rzp_key']      ?? rzp['key']      ?? '',
-      'order_id':     rzp['rzp_order_id'] ?? rzp['order_id'] ?? '',
-      'amount':       ((widget.order.amount * 100).round()), // paise
-      'name':         'Astro Bhushan',
-      'description':  widget.order.service,
-      'currency':     'INR',
-      'prefill': {
-        'contact': rzp['contact'] ?? '',
-        'email':   rzp['email']   ?? '',
-      },
-      'theme': {'color': '#8B0D1A'},
-    };
-    try {
-      _razorpay.open(options);
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Could not open Razorpay: $e'),
-          backgroundColor: AppColors.danger,
-        ));
-      }
+  /// Razorpay (UPI / Card / Net Banking) inside the app — no external
+  /// browser. The server verifies the payment and confirms the booking;
+  /// then we check the booking and go to Step 5.
+  Future<void> _payOnline() async {
+    final url = widget.order.razorpay?['payment_url']?.toString() ?? '';
+    if (url.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Online payment is not available right now. Please pay from wallet.'),
+        backgroundColor: AppColors.danger,
+      ));
+      return;
     }
+    setState(() => _paying = true);
+    final result = await PaymentWebViewScreen.open(
+      context,
+      url: url,
+      title: 'Pay ₹${widget.order.amount.toStringAsFixed(0)} · ${widget.order.service}',
+    );
+    if (!mounted) return;
+
+    // Ask the server even if the user closed the screen early: the payment
+    // may have gone through (e.g. paid in the UPI app).
+    final paid =
+        await ref.read(appointmentProvider.notifier).checkOnlinePayment();
+    if (!mounted) return;
+    setState(() => _paying = false);
+    if (paid) return; // _BookingFlow shows Step 5 (Appointment Confirmed)
+
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(result?.success == false
+          ? (result!.message.isNotEmpty
+              ? result.message
+              : 'Payment was not completed. Please try again.')
+          : 'Payment not completed. If money was deducted, the booking will be confirmed shortly.'),
+      backgroundColor:
+          result?.success == false ? AppColors.danger : AppColors.primary,
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
     final order = widget.order;
-    final isBooking = widget.isBooking;
+    final isBooking = widget.isBooking || _paying;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -1180,7 +1152,9 @@ class _StepPayState extends ConsumerState<_StepPay> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    'Insufficient balance. Need ₹${(order.amount - order.walletBalance).toStringAsFixed(2)} more. Please recharge from Settings.',
+                    order.hasRazorpay
+                        ? 'Insufficient balance (need ₹${(order.amount - order.walletBalance).toStringAsFixed(2)} more). You can pay directly online below.'
+                        : 'Insufficient balance. Need ₹${(order.amount - order.walletBalance).toStringAsFixed(2)} more. Please recharge from Settings.',
                     style: const TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 11.5,
@@ -1245,10 +1219,17 @@ class _StepPayState extends ConsumerState<_StepPay> {
                       backgroundColor: const Color(0xFF528FF0),
                       foregroundColor: Colors.white,
                     ),
-                    onPressed: isBooking ? null : _openRazorpayCheckout,
-                    icon: const Icon(Icons.lock_rounded, size: 18),
-                    label: Text(
-                        'Pay ₹${order.amount.toStringAsFixed(0)} Online'),
+                    onPressed: isBooking ? null : _payOnline,
+                    icon: _paying
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white))
+                        : const Icon(Icons.lock_rounded, size: 18),
+                    label: Text(_paying
+                        ? 'Checking payment...'
+                        : 'Pay ₹${order.amount.toStringAsFixed(0)} with Razorpay'),
                   ),
                 ),
               ],
@@ -1259,8 +1240,9 @@ class _StepPayState extends ConsumerState<_StepPay> {
         const SizedBox(height: 10),
 
         TextButton(
-          onPressed: () =>
-              ref.read(appointmentProvider.notifier).clearSlot(),
+          onPressed: isBooking
+              ? null
+              : () => ref.read(appointmentProvider.notifier).backToDetails(),
           child: const Text('← Change details',
               style: TextStyle(color: AppColors.primary)),
         ),

@@ -140,6 +140,11 @@ class AppointmentNotifier extends StateNotifier<AppointmentState> {
     );
   }
 
+  /// From Step 4 (Pay) back to Step 3 (details). Keeps service, date, slot.
+  void backToDetails() {
+    state = state.copyWith(clearOrder: true, clearError: true);
+  }
+
   /// Go back to date/slot selection (clears slot and order only)
   void clearSlot() {
     state = state.copyWith(
@@ -234,32 +239,33 @@ class AppointmentNotifier extends StateNotifier<AppointmentState> {
     }
   }
 
-  Future<Appointment?> payRazorpay({
-    required String rzpOrderId,
-    required String rzpPaymentId,
-    required String rzpSignature,
-  }) async {
+  /// After the in-app Razorpay screen closes. The server already verified
+  /// the payment (razorpay_return.php) and confirmed the booking, so ask the
+  /// server for this booking. Returns true when it is paid → Step 5.
+  Future<bool> checkOnlinePayment() async {
     final order = state.orderResult;
-    if (order == null) return null;
+    if (order == null) return false;
     state = state.copyWith(isBooking: true, clearError: true);
-    try {
-      final booking = await AppointmentApi.instance.verifyAppointmentPayment(
-        bookingId: order.bookingId,
-        rzpOrderId: rzpOrderId,
-        rzpPaymentId: rzpPaymentId,
-        rzpSignature: rzpSignature,
-      );
-      state = state.copyWith(
-        completedBooking: booking,
-        isBooking: false,
-        successMessage: 'Payment successful! Appointment confirmed.',
-      );
-      await fetchMyBookings();
-      return booking;
-    } catch (e) {
-      state = state.copyWith(isBooking: false, error: e.toString());
-      return null;
+    // Razorpay callback can land a moment after the page closes: retry briefly
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        final bookings = await AppointmentApi.instance.fetchMyBookings();
+        final match = bookings.where((b) => b.id == order.bookingId).toList();
+        if (match.isNotEmpty && match.first.paymentStatus == 'paid') {
+          state = state.copyWith(
+            myBookings: bookings,
+            completedBooking: match.first,
+            isBooking: false,
+            successMessage: 'Payment successful! Appointment confirmed.',
+          );
+          return true;
+        }
+        state = state.copyWith(myBookings: bookings);
+      } catch (_) {}
+      await Future<void>.delayed(const Duration(seconds: 2));
     }
+    state = state.copyWith(isBooking: false);
+    return false;
   }
 
   Future<Appointment?> payWallet() async {

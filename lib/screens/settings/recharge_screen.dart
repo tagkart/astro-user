@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../core/app_colors.dart';
 import '../../core/app_text_styles.dart';
 import '../../models/offer.dart';
 import '../../providers/wallet_provider.dart';
+import '../payment/payment_webview_screen.dart';
 
 /// Full wallet recharge screen — website-like experience:
 /// balance, offers, amount input with min limit, coupon apply,
@@ -129,20 +129,56 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
       ));
       return;
     }
-    final url = await ref.read(walletProvider.notifier).recharge(
-          amount,
-          couponCode: _appliedCoupon?.code,
-          offerId: _selectedOffer?.id,
-        );
-    if (url != null) {
-      await launchUrl(Uri.parse(url),
-          mode: LaunchMode.externalApplication);
-    } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(
-            'Recharge of ₹${amount.toInt()} initiated. Complete the payment to add balance.'),
-        backgroundColor: AppColors.primary,
-      ));
+    final notifier = ref.read(walletProvider.notifier);
+    final before = state.balance;
+    final url = await notifier.recharge(
+      amount,
+      couponCode: _appliedCoupon?.code,
+      offerId: _selectedOffer?.id,
+    );
+    // Error already shown by the walletProvider listener
+    if (url == null || !mounted) return;
+
+    // Razorpay inside the app (no external browser)
+    final result = await PaymentWebViewScreen.open(
+      context,
+      url: url,
+      title: 'Recharge ₹${amount.toStringAsFixed(0)}',
+    );
+    if (!mounted) return;
+
+    // New balance + transactions
+    await notifier.fetch();
+    if (!mounted) return;
+    final after = ref.read(walletProvider).balance;
+    final credited = after > before;
+
+    final String text;
+    final Color color;
+    if (result?.success == true || credited) {
+      text = 'Recharge successful! New balance ₹${after.toStringAsFixed(2)}';
+      color = AppColors.success;
+    } else if (result?.success == false) {
+      text = result!.title.isNotEmpty
+          ? '${result.title}. ${result.message}'.trim()
+          : 'Payment was not completed.';
+      color = AppColors.danger;
+    } else {
+      text = 'Payment not completed. If money was deducted, it will be added shortly.';
+      color = AppColors.primary;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(text),
+      backgroundColor: color,
+    ));
+    if (result?.success == true || credited) {
+      setState(() {
+        _amount = null;
+        _amountCtrl.clear();
+        _appliedCoupon = null;
+        _couponCtrl.clear();
+        _selectedOffer = null;
+      });
     }
   }
 
