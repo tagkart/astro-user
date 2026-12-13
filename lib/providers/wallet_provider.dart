@@ -9,8 +9,8 @@ class WalletState {
   final List<RechargeOffer> offers;
   final List<Coupon> coupons;
   final List<Transaction> transactions;
-  final List<Transaction> minuteTransactions; // Free Minutes history
-  final int freeSeconds;      // Free Minutes wallet balance (seconds)
+  final List<Transaction> minuteTransactions; // Minutes history
+  final int freeSeconds;      // Minutes wallet balance (seconds)
   final String freeLabel;     // e.g. '5 min'
   final bool isLoading;
   final bool isRecharging;

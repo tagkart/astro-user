@@ -13,7 +13,7 @@ class TransactionsScreen extends ConsumerStatefulWidget {
 }
 
 class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
-  bool _showMinutes = false; // false = money wallet, true = Free Minutes
+  bool _showMinutes = false; // false = money wallet, true = Minutes
 
   @override
   void initState() {
@@ -39,7 +39,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       ),
       body: Column(
         children: [
-          // Wallet (money) | Free Minutes
+          // Wallet (money) | Minutes
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: Row(
@@ -52,8 +52,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 const SizedBox(width: 8),
                 ChoiceChip(
                   label: Text(wallet.freeSeconds > 0
-                      ? 'Free Minutes (${wallet.freeLabel})'
-                      : 'Free Minutes'),
+                      ? 'Minutes (${wallet.freeLabel})'
+                      : 'Minutes'),
                   selected: _showMinutes,
                   onSelected: (_) => setState(() => _showMinutes = true),
                 ),
@@ -75,13 +75,13 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                             const SizedBox(height: 14),
                             Text(
                                 _showMinutes
-                                    ? 'No Free Minutes Yet'
+                                    ? 'No Minutes Yet'
                                     : 'No Transactions Yet',
                                 style: AppTextStyles.titleMedium),
                             const SizedBox(height: 6),
                             Text(
                               _showMinutes
-                                  ? 'Free minutes from offers, coupons and\nadmin will appear here.'
+                                  ? 'Minutes from offers, coupons and\nadmin will appear here.'
                                   : 'Your wallet recharges and\nconsultation deductions will appear here.',
                               textAlign: TextAlign.center,
                               style: AppTextStyles.bodySmall,

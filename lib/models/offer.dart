@@ -9,7 +9,7 @@ class RechargeOffer {
   final double bonusFlat;      // e.g. 50 = flat ₹50 extra
   final String? couponCode;   // if offer needs a coupon code
   final bool isActive;
-  final int bonusMinutes;     // free chat / call minutes on top
+  final int bonusMinutes;     // chat / call minutes on top
 
   const RechargeOffer({
     required this.id,
@@ -35,7 +35,7 @@ class RechargeOffer {
         bonusMinutes: (json['bonus_minutes'] as num?)?.toInt() ?? 0,
       );
 
-  /// Short badge text: extra money and / or free minutes
+  /// Short badge text: extra money and / or minutes
   String get badgeText {
     final parts = <String>[];
     if (bonusPercent > 0) {
@@ -43,7 +43,7 @@ class RechargeOffer {
     } else if (bonusFlat > 0) {
       parts.add('+\u20B9${bonusFlat.toInt()} extra');
     }
-    if (bonusMinutes > 0) parts.add('+$bonusMinutes free min');
+    if (bonusMinutes > 0) parts.add('+$bonusMinutes min');
     return parts.join('  ');
   }
 
@@ -69,7 +69,7 @@ class Coupon {
   final double maxDiscount;    // cap for % discounts
   final DateTime? validTill;
   final bool isActive;
-  final int bonusMinutes; // coupon of type 'Free minutes'
+  final int bonusMinutes; // coupon of type 'Minutes'
 
   const Coupon({
     required this.id,

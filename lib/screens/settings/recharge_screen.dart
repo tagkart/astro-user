@@ -49,7 +49,7 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
 
   double get _totalSavings => _bonus > 0 ? _bonus : _couponSavings;
 
-  /// Free minutes this recharge adds (offer + coupon)
+  /// Minutes this recharge adds (offer + coupon)
   int get _freeMinutes =>
       (_selectedOffer?.bonusMinutes ?? 0) + (_appliedCoupon?.bonusMinutes ?? 0);
 
@@ -252,7 +252,7 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
                                   size: 13, color: Colors.white),
                               const SizedBox(width: 4),
                               Text(
-                                'Free minutes: ${state.freeLabel} (used first)',
+                                'Minutes: ${state.freeLabel} (used first)',
                                 style: TextStyle(
                                   fontFamily: 'Poppins',
                                   fontSize: 10.5,
@@ -520,7 +520,7 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
                           child: Text(
                             _appliedCoupon!.bonusMinutes > 0 &&
                                     _couponSavings <= 0
-                                ? '${_appliedCoupon!.code} applied — ${_appliedCoupon!.bonusMinutes} free minutes'
+                                ? '${_appliedCoupon!.code} applied — ${_appliedCoupon!.bonusMinutes} minutes'
                                 : '${_appliedCoupon!.code} applied — saving ₹${_couponSavings.toStringAsFixed(0)}',
                             style: AppTextStyles.bodySmall.copyWith(
                               color: AppColors.success,
@@ -571,7 +571,7 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
                             ),
                           if (_freeMinutes > 0)
                             _breakdownRow(
-                              'Free Minutes (chat / call)',
+                              'Minutes (chat / call)',
                               '+$_freeMinutes min',
                               isSaving: true,
                             ),

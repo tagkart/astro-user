@@ -220,7 +220,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             size: 13, color: Colors.white),
                         const SizedBox(width: 4),
                         Text(
-                          'Free minutes: ${wallet.freeLabel}',
+                          'Minutes: ${wallet.freeLabel}',
                           style: TextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 10.5,

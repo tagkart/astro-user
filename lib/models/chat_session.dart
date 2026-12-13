@@ -10,7 +10,7 @@ class ChatSession {
   final double urgentCallRatePerMinute; // 0 = urgent hidden
   final double walletBalance;
   final double minBalanceToStart;
-  final int freeSeconds; // Free Minutes wallet (seconds)
+  final int freeSeconds; // Minutes wallet (seconds)
   final bool isActive;      // true = chat session already running
   final bool isWaiting;     // true = request sent, waiting for admin accept
   final double billedSeconds; // seconds billed so far in current session
@@ -76,13 +76,13 @@ class ChatSession {
   /// Is balance enough to start?
   bool get canStart => walletBalance >= minBalanceToStart || freeSeconds > 0;
 
-  /// '' or '  \u00B7  Free: 5 min' (Free Minutes wallet, used before money)
+  /// '' or '  \u00B7  Minutes: 5 min' (Minutes wallet, used before money)
   String get freeMinSuffix {
     if (freeSeconds <= 0) return '';
     final m = freeSeconds ~/ 60;
     final s = freeSeconds % 60;
     final t = freeSeconds < 60 ? '$s sec' : (s == 0 ? '$m min' : '$m min $s sec');
-    return '  \u00B7  Free: $t';
+    return '  \u00B7  Minutes: $t';
   }
 
   String get chatRateLabel =>

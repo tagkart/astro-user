@@ -7,7 +7,7 @@ class Transaction {
   final String type; // credit | debit
   final String description;
   final DateTime createdAt;
-  final bool isMinutes; // Free Minutes wallet row (amount = minutes)
+  final bool isMinutes; // Minutes wallet row (amount = minutes)
   final String label;   // e.g. '5 min' for minutes rows
   final String title;
 
@@ -103,7 +103,7 @@ class WalletApi {
         .toList();
   }
 
-  /// Free Minutes wallet history
+  /// Minutes wallet history
   Future<List<Transaction>> fetchMinuteTransactions() async {
     final res = await ApiClient.instance
         .get('/transactions.php', queryParameters: {'wallet': 'minutes'});
