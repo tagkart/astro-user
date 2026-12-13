@@ -278,17 +278,17 @@ class _CallScreenState extends ConsumerState<CallScreen>
     if (_phase == CallPhase.active) {
       final yes = await showDialog<bool>(
         context: context,
-        builder: (_) => AlertDialog(
+        builder: (dialogCtx) => AlertDialog(
           title: const Text('End Call?'),
           content: Text(
               'Duration: ${_fmt(_elapsed)}\nCharged: ₹${_liveCharge.toStringAsFixed(2)}'),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context, false),
+              onPressed: () => Navigator.pop(dialogCtx, false),
               child: const Text('Continue'),
             ),
             TextButton(
-              onPressed: () => Navigator.pop(context, true),
+              onPressed: () => Navigator.pop(dialogCtx, true),
               style: TextButton.styleFrom(foregroundColor: AppColors.danger),
               child: const Text('End Call'),
             ),

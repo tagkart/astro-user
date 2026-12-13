@@ -115,15 +115,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Future<void> _confirmStop() async {
     final yes = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogCtx) => AlertDialog(
         title: const Text('End Chat?'),
         content: const Text('Are you sure you want to end this consultation?'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
+              onPressed: () => Navigator.pop(dialogCtx, false),
               child: const Text('Cancel')),
           TextButton(
-              onPressed: () => Navigator.pop(context, true),
+              onPressed: () => Navigator.pop(dialogCtx, true),
               child: const Text('End Chat',
                   style: TextStyle(color: AppColors.danger))),
         ],
@@ -146,16 +146,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Future<void> _cancelRequest() async {
     final yes = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogCtx) => AlertDialog(
         title: const Text('Cancel Request?'),
         content: const Text(
             'Cancel your chat request? The astrologer will stop receiving the notification.'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
+              onPressed: () => Navigator.pop(dialogCtx, false),
               child: const Text('Keep Waiting')),
           TextButton(
-              onPressed: () => Navigator.pop(context, true),
+              onPressed: () => Navigator.pop(dialogCtx, true),
               child: const Text('Cancel',
                   style: TextStyle(color: AppColors.danger))),
         ],

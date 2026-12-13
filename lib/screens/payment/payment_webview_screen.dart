@@ -178,17 +178,17 @@ class _PaymentWebViewScreenState extends State<PaymentWebViewScreen> {
     }
     final leave = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogCtx) => AlertDialog(
         title: const Text('Cancel payment?'),
         content: const Text(
             'If you already paid, it will still be added. You can check it after going back.'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(dialogCtx, false),
             child: const Text('Continue Payment'),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(dialogCtx, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             child: const Text('Go Back'),
           ),
