@@ -10,6 +10,7 @@ class ChatSession {
   final double urgentCallRatePerMinute; // 0 = urgent hidden
   final double walletBalance;
   final double minBalanceToStart;
+  final int freeSeconds; // Free Minutes wallet (seconds)
   final bool isActive;      // true = chat session already running
   final bool isWaiting;     // true = request sent, waiting for admin accept
   final double billedSeconds; // seconds billed so far in current session
@@ -25,6 +26,7 @@ class ChatSession {
     this.urgentCallRatePerMinute = 0,
     this.walletBalance = 0,
     this.minBalanceToStart = 0,
+    this.freeSeconds = 0,
     this.isActive = false,
     this.isWaiting = false,
     this.billedSeconds = 0,
@@ -60,6 +62,7 @@ class ChatSession {
       urgentCallRatePerMinute: dbl('urgent_call_rate_per_minute'),
       walletBalance:           dbl('wallet_balance'),
       minBalanceToStart:       dbl('min_balance_to_start'),
+      freeSeconds:             dbl('free_min_seconds').toInt(),
       isActive:                flag('is_active'),
       isWaiting:               flag('is_waiting'),
       billedSeconds:           dbl('billed_seconds'),
@@ -71,7 +74,16 @@ class ChatSession {
   bool get hasUrgentCall => urgentCallRatePerMinute > 0;
 
   /// Is balance enough to start?
-  bool get canStart => walletBalance >= minBalanceToStart;
+  bool get canStart => walletBalance >= minBalanceToStart || freeSeconds > 0;
+
+  /// '' or '  \u00B7  Free: 5 min' (Free Minutes wallet, used before money)
+  String get freeMinSuffix {
+    if (freeSeconds <= 0) return '';
+    final m = freeSeconds ~/ 60;
+    final s = freeSeconds % 60;
+    final t = freeSeconds < 60 ? '$s sec' : (s == 0 ? '$m min' : '$m min $s sec');
+    return '  \u00B7  Free: $t';
+  }
 
   String get chatRateLabel =>
       '₹${chatRatePerMinute.toStringAsFixed(0)}/min';

@@ -13,6 +13,8 @@ class TransactionsScreen extends ConsumerStatefulWidget {
 }
 
 class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
+  bool _showMinutes = false; // false = money wallet, true = Free Minutes
+
   @override
   void initState() {
     super.initState();
@@ -24,6 +26,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   @override
   Widget build(BuildContext context) {
     final wallet = ref.watch(walletProvider);
+    final list =
+        _showMinutes ? wallet.minuteTransactions : wallet.transactions;
 
     return Scaffold(
       appBar: AppBar(
@@ -33,52 +37,93 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
-      body: wallet.isLoading && wallet.transactions.isEmpty
-          ? const Center(
-              child: CircularProgressIndicator(color: AppColors.primary))
-          : wallet.transactions.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.receipt_long_rounded,
-                          size: 56, color: AppColors.textSecondary),
-                      const SizedBox(height: 14),
-                      Text('No Transactions Yet',
-                          style: AppTextStyles.titleMedium),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Your wallet recharges and\nconsultation deductions will appear here.',
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.bodySmall,
-                      ),
-                    ],
-                  ),
-                )
-              : RefreshIndicator(
-                  color: AppColors.primary,
-                  onRefresh: () => ref.read(walletProvider.notifier).fetch(),
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: wallet.transactions.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                    itemBuilder: (_, i) =>
-                        _TransactionTile(t: wallet.transactions[i]),
-                  ),
+      body: Column(
+        children: [
+          // Wallet (money) | Free Minutes
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Row(
+              children: [
+                ChoiceChip(
+                  label: const Text('Wallet'),
+                  selected: !_showMinutes,
+                  onSelected: (_) => setState(() => _showMinutes = false),
                 ),
+                const SizedBox(width: 8),
+                ChoiceChip(
+                  label: Text(wallet.freeSeconds > 0
+                      ? 'Free Minutes (${wallet.freeLabel})'
+                      : 'Free Minutes'),
+                  selected: _showMinutes,
+                  onSelected: (_) => setState(() => _showMinutes = true),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: wallet.isLoading && list.isEmpty
+                ? const Center(
+                    child:
+                        CircularProgressIndicator(color: AppColors.primary))
+                : list.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.receipt_long_rounded,
+                                size: 56, color: AppColors.textSecondary),
+                            const SizedBox(height: 14),
+                            Text(
+                                _showMinutes
+                                    ? 'No Free Minutes Yet'
+                                    : 'No Transactions Yet',
+                                style: AppTextStyles.titleMedium),
+                            const SizedBox(height: 6),
+                            Text(
+                              _showMinutes
+                                  ? 'Free minutes from offers, coupons and\nadmin will appear here.'
+                                  : 'Your wallet recharges and\nconsultation deductions will appear here.',
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.bodySmall,
+                            ),
+                          ],
+                        ),
+                      )
+                    : RefreshIndicator(
+                        color: AppColors.primary,
+                        onRefresh: () =>
+                            ref.read(walletProvider.notifier).fetch(),
+                        child: ListView.separated(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: list.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 8),
+                          itemBuilder: (_, i) =>
+                              _TransactionTile(t: list[i]),
+                        ),
+                      ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-// ── Single transaction tile ───────────────────────────────────────────────────
+// ── Single transaction tile ─────────────────────────────────────────────────
+
 class _TransactionTile extends StatelessWidget {
-  final dynamic t; // WalletTransaction from wallet_provider
+  final dynamic t; // Transaction from wallet_api.dart
 
   const _TransactionTile({required this.t});
 
   @override
   Widget build(BuildContext context) {
     final isCredit = t.type == 'credit';
+    final bool isMinutes = t.isMinutes == true;
+    final String amountText = isMinutes
+        ? '${isCredit ? '+' : '-'}${t.label}'
+        : '${isCredit ? '+' : '-'}\u20B9${t.amount.toStringAsFixed(0)}';
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -99,9 +144,11 @@ class _TransactionTile extends StatelessWidget {
                   : AppColors.danger.withOpacity(0.1),
             ),
             child: Icon(
-              isCredit
-                  ? Icons.arrow_downward_rounded
-                  : Icons.arrow_upward_rounded,
+              isMinutes
+                  ? Icons.hourglass_bottom_rounded
+                  : (isCredit
+                      ? Icons.arrow_downward_rounded
+                      : Icons.arrow_upward_rounded),
               size: 18,
               color: isCredit ? AppColors.success : AppColors.danger,
             ),
@@ -133,7 +180,7 @@ class _TransactionTile extends StatelessWidget {
 
           // Amount
           Text(
-            '${isCredit ? '+' : '-'}₹${t.amount.toStringAsFixed(0)}',
+            amountText,
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 15,

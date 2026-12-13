@@ -556,7 +556,7 @@ class _EmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'Wallet: ₹${session.walletBalance.toStringAsFixed(2)}',
+            'Wallet: ₹${session.walletBalance.toStringAsFixed(2)}${session.freeMinSuffix}',
             style: AppTextStyles.bodySmall.copyWith(
               fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
@@ -1263,7 +1263,7 @@ class _StartChatSheet extends StatelessWidget {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'Wallet Balance: ₹${session.walletBalance.toStringAsFixed(2)}',
+                    'Wallet Balance: ₹${session.walletBalance.toStringAsFixed(2)}${session.freeMinSuffix}',
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.bodyMedium
                         .copyWith(fontWeight: FontWeight.w600),
@@ -1369,7 +1369,7 @@ class _StartCallSheet extends StatelessWidget {
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  'Wallet: ₹${session.walletBalance.toStringAsFixed(2)}',
+                  'Wallet: ₹${session.walletBalance.toStringAsFixed(2)}${session.freeMinSuffix}',
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodyMedium
                       .copyWith(fontWeight: FontWeight.w600),

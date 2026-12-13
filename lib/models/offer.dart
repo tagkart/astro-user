@@ -9,6 +9,7 @@ class RechargeOffer {
   final double bonusFlat;      // e.g. 50 = flat ₹50 extra
   final String? couponCode;   // if offer needs a coupon code
   final bool isActive;
+  final int bonusMinutes;     // free chat / call minutes on top
 
   const RechargeOffer({
     required this.id,
@@ -19,6 +20,7 @@ class RechargeOffer {
     this.bonusFlat = 0,
     this.couponCode,
     this.isActive = true,
+    this.bonusMinutes = 0,
   });
 
   factory RechargeOffer.fromJson(Map<String, dynamic> json) => RechargeOffer(
@@ -30,7 +32,20 @@ class RechargeOffer {
         bonusFlat: (json['bonus_flat'] as num?)?.toDouble() ?? 0,
         couponCode: json['coupon_code'] as String?,
         isActive: (json['is_active'] as int?) == 1,
+        bonusMinutes: (json['bonus_minutes'] as num?)?.toInt() ?? 0,
       );
+
+  /// Short badge text: extra money and / or free minutes
+  String get badgeText {
+    final parts = <String>[];
+    if (bonusPercent > 0) {
+      parts.add('+${bonusPercent.toStringAsFixed(0)}% extra');
+    } else if (bonusFlat > 0) {
+      parts.add('+\u20B9${bonusFlat.toInt()} extra');
+    }
+    if (bonusMinutes > 0) parts.add('+$bonusMinutes free min');
+    return parts.join('  ');
+  }
 
   /// How much extra the user gets for a given recharge amount
   double bonusFor(double amount) {
@@ -54,6 +69,7 @@ class Coupon {
   final double maxDiscount;    // cap for % discounts
   final DateTime? validTill;
   final bool isActive;
+  final int bonusMinutes; // coupon of type 'Free minutes'
 
   const Coupon({
     required this.id,
@@ -65,6 +81,7 @@ class Coupon {
     this.maxDiscount = 0,
     this.validTill,
     this.isActive = true,
+    this.bonusMinutes = 0,
   });
 
   factory Coupon.fromJson(Map<String, dynamic> json) => Coupon(
@@ -80,6 +97,7 @@ class Coupon {
             ? DateTime.tryParse(json['valid_till'] as String)
             : null,
         isActive: (json['is_active'] as int?) == 1,
+        bonusMinutes: (json['bonus_minutes'] as num?)?.toInt() ?? 0,
       );
 
   bool get isValid {

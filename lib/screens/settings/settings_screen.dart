@@ -212,6 +212,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ],
                     ),
                   ],
+                  if (wallet.freeSeconds > 0) ...[
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const Icon(Icons.hourglass_bottom_rounded,
+                            size: 13, color: Colors.white),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Free minutes: ${wallet.freeLabel}',
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 10.5,
+                            color: Colors.white.withOpacity(0.95),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   SizedBox(
                     width: double.infinity,

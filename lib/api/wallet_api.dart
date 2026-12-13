@@ -7,8 +7,14 @@ class Transaction {
   final String type; // credit | debit
   final String description;
   final DateTime createdAt;
+  final bool isMinutes; // Free Minutes wallet row (amount = minutes)
+  final String label;   // e.g. '5 min' for minutes rows
+  final String title;
 
   const Transaction({
+    this.isMinutes = false,
+    this.label = '',
+    this.title = '',
     required this.id,
     required this.amount,
     required this.type,
@@ -21,6 +27,9 @@ class Transaction {
         amount: (json['amount'] as num).toDouble(),
         type: json['type'] as String,
         description: json['description'] as String? ?? '',
+        isMinutes: json['kind'] == 'minutes',
+        label: json['label'] as String? ?? '',
+        title: json['title'] as String? ?? '',
         createdAt:
             DateTime.parse(json['created_at'] as String),
       );
@@ -88,6 +97,16 @@ class WalletApi {
   /// Transaction history
   Future<List<Transaction>> fetchTransactions() async {
     final res = await ApiClient.instance.get('/transactions.php');
+    final list = _toList(res.data, 'transactions');
+    return list
+        .map((e) => Transaction.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Free Minutes wallet history
+  Future<List<Transaction>> fetchMinuteTransactions() async {
+    final res = await ApiClient.instance
+        .get('/transactions.php', queryParameters: {'wallet': 'minutes'});
     final list = _toList(res.data, 'transactions');
     return list
         .map((e) => Transaction.fromJson(e as Map<String, dynamic>))

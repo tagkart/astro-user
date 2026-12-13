@@ -49,6 +49,10 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
 
   double get _totalSavings => _bonus > 0 ? _bonus : _couponSavings;
 
+  /// Free minutes this recharge adds (offer + coupon)
+  int get _freeMinutes =>
+      (_selectedOffer?.bonusMinutes ?? 0) + (_appliedCoupon?.bonusMinutes ?? 0);
+
   /// What user pays vs what lands in wallet
   double get _walletCredit =>
       (_amount ?? 0) + _bonus + _couponSavings;
@@ -74,9 +78,8 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
     RechargeOffer? best;
     for (final o in offers) {
       if (o.appliesTo(_amount ?? 0)) {
-        final b = o.bonusFor(_amount ?? 0);
-        if (best == null ||
-            b > best.bonusFor(_amount ?? 0)) {
+        // Same rule as the server: the biggest amount pack that fits
+        if (best == null || o.minAmount > best.minAmount) {
           best = o;
         }
       }
@@ -241,6 +244,24 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
                             color: Colors.white,
                           ),
                         ),
+                        if (state.freeSeconds > 0) ...[
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              const Icon(Icons.hourglass_bottom_rounded,
+                                  size: 13, color: Colors.white),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Free minutes: ${state.freeLabel} (used first)',
+                                style: TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontSize: 10.5,
+                                  color: Colors.white.withOpacity(0.95),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         if (state.totalSavings > 0) ...[
                           const SizedBox(height: 6),
                           Container(
@@ -379,9 +400,7 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
                                           BorderRadius.circular(6),
                                     ),
                                     child: Text(
-                                      offer.bonusPercent > 0
-                                          ? '+${offer.bonusPercent.toStringAsFixed(0)}% extra'
-                                          : '+₹${offer.bonusFlat.toInt()} extra',
+                                      offer.badgeText,
                                       style: TextStyle(
                                         fontFamily: 'Poppins',
                                         fontSize: 10,
@@ -499,7 +518,10 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
                         const SizedBox(width: 5),
                         Expanded(
                           child: Text(
-                            '${_appliedCoupon!.code} applied — saving ₹${_couponSavings.toStringAsFixed(0)}',
+                            _appliedCoupon!.bonusMinutes > 0 &&
+                                    _couponSavings <= 0
+                                ? '${_appliedCoupon!.code} applied — ${_appliedCoupon!.bonusMinutes} free minutes'
+                                : '${_appliedCoupon!.code} applied — saving ₹${_couponSavings.toStringAsFixed(0)}',
                             style: AppTextStyles.bodySmall.copyWith(
                               color: AppColors.success,
                               fontWeight: FontWeight.w600,
@@ -545,6 +567,12 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
                             _breakdownRow(
                               'Coupon (${_appliedCoupon!.code})',
                               '+₹${_couponSavings.toStringAsFixed(0)}',
+                              isSaving: true,
+                            ),
+                          if (_freeMinutes > 0)
+                            _breakdownRow(
+                              'Free Minutes (chat / call)',
+                              '+$_freeMinutes min',
                               isSaving: true,
                             ),
                           const Divider(height: 20),

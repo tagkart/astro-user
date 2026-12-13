@@ -9,6 +9,9 @@ class WalletState {
   final List<RechargeOffer> offers;
   final List<Coupon> coupons;
   final List<Transaction> transactions;
+  final List<Transaction> minuteTransactions; // Free Minutes history
+  final int freeSeconds;      // Free Minutes wallet balance (seconds)
+  final String freeLabel;     // e.g. '5 min'
   final bool isLoading;
   final bool isRecharging;
   final String? error;
@@ -21,6 +24,9 @@ class WalletState {
     this.offers = const [],
     this.coupons = const [],
     this.transactions = const [],
+    this.minuteTransactions = const [],
+    this.freeSeconds = 0,
+    this.freeLabel = '0 sec',
     this.isLoading = false,
     this.isRecharging = false,
     this.error,
@@ -34,6 +40,9 @@ class WalletState {
     List<RechargeOffer>? offers,
     List<Coupon>? coupons,
     List<Transaction>? transactions,
+    List<Transaction>? minuteTransactions,
+    int? freeSeconds,
+    String? freeLabel,
     bool? isLoading,
     bool? isRecharging,
     String? error,
@@ -48,6 +57,9 @@ class WalletState {
         offers: offers ?? this.offers,
         coupons: coupons ?? this.coupons,
         transactions: transactions ?? this.transactions,
+        minuteTransactions: minuteTransactions ?? this.minuteTransactions,
+        freeSeconds: freeSeconds ?? this.freeSeconds,
+        freeLabel: freeLabel ?? this.freeLabel,
         isLoading: isLoading ?? this.isLoading,
         isRecharging: isRecharging ?? this.isRecharging,
         error: clearError ? null : (error ?? this.error),
@@ -67,6 +79,9 @@ class WalletNotifier extends StateNotifier<WalletState> {
         WalletApi.instance.fetchOffers(),
         WalletApi.instance.fetchCoupons(),
         WalletApi.instance.fetchTransactions(),
+        WalletApi.instance
+            .fetchMinuteTransactions()
+            .catchError((_) => <Transaction>[]),
       ]);
       final summary = results[0] as Map<String, dynamic>;
       state = state.copyWith(
@@ -77,6 +92,9 @@ class WalletNotifier extends StateNotifier<WalletState> {
         offers: results[1] as List<RechargeOffer>,
         coupons: results[2] as List<Coupon>,
         transactions: results[3] as List<Transaction>,
+        minuteTransactions: results[4] as List<Transaction>,
+        freeSeconds: (summary['free_seconds'] as num?)?.toInt() ?? 0,
+        freeLabel: summary['free_label']?.toString() ?? '0 sec',
         isLoading: false,
       );
     } catch (e) {
