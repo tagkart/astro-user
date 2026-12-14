@@ -9,6 +9,7 @@ import '../../models/astrologer.dart';
 import '../../models/review.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/home_provider.dart';
+import 'offer_banner.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -24,7 +25,10 @@ class HomeScreen extends ConsumerWidget {
     // Login / logout: reload, so the new-user offer shows only to users who
     // can still use it (the server hides it after the first call).
     ref.listen<bool>(isAuthenticatedProvider, (prev, next) {
-      if (prev != next) ref.read(homeProvider.notifier).fetch();
+      if (prev != next) {
+        ref.read(homeProvider.notifier).fetch();
+        ref.invalidate(homeOffersProvider);
+      }
     });
 
     return Scaffold(
@@ -32,7 +36,10 @@ class HomeScreen extends ConsumerWidget {
       body: RefreshIndicator(
         color: AppColors.primary,
         displacement: 60,
-        onRefresh: () => ref.read(homeProvider.notifier).fetch(),
+        onRefresh: () async {
+          ref.invalidate(homeOffersProvider);
+          await ref.read(homeProvider.notifier).fetch();
+        },
         child: CustomScrollView(
           slivers: [
             _HomeAppBar(astrologer: astrologer),
@@ -62,6 +69,8 @@ class HomeScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 10),
                   ],
+                  // Coupon / recharge offer (admin-set)
+                  const HomeOfferBanner(),
                   _PersonalizedBanner(
                     astrologer: astrologer,
                     onTap: () => context.go('/appointment'),

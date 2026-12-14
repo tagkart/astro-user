@@ -106,7 +106,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/settings/recharge',
-        builder: (_, __) => const RechargeScreen(),
+        builder: (_, state) => RechargeScreen(
+          // Opened from a coupon card on Home: apply that coupon automatically
+          initialCoupon: state.uri.queryParameters['coupon'],
+          initialAmount:
+              double.tryParse(state.uri.queryParameters['amount'] ?? ''),
+        ),
       ),
       GoRoute(
         path: '/settings/transactions',

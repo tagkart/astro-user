@@ -103,13 +103,16 @@ class WalletNotifier extends StateNotifier<WalletState> {
   }
 
   /// Apply coupon code for an amount — returns error or null
-  Future<String?> applyCoupon(String code, double amount) async {
+  /// [onData] receives the server numbers (pay, credit, extra, minutes, dates).
+  Future<String?> applyCoupon(String code, double amount,
+      {void Function(Map<String, dynamic> data)? onData}) async {
     final data =
         await WalletApi.instance.validateCoupon(code, amount);
     if (data == null) return 'Coupon not found or expired.';
     if (data['valid'] != true) {
       return (data['message'] as String?) ?? 'Coupon not valid.';
     }
+    onData?.call(data);
     return null;
   }
 

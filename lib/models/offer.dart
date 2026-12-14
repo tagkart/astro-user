@@ -71,6 +71,18 @@ class Coupon {
   final bool isActive;
   final int bonusMinutes; // coupon of type 'Minutes'
 
+  // From the server (same numbers as the website recharge page)
+  final String validity;     // "Valid 13 Dec 2026 to 19 Dec 2026"
+  final String benefit;      // "₹300 extra wallet credit"
+  final String summary;      // "You pay ₹4,000 and get ₹4,300 ... Coupon X: Valid ..."
+  final double exAmount;     // worked example: recharge amount
+  final double exPay;        // ... what the user pays
+  final double exCredit;     // ... what lands in the wallet
+  final double exExtra;      // ... extra value
+  final int exMinutes;       // ... minutes (chat / call)
+
+  bool get hasExample => exAmount > 0;
+
   const Coupon({
     required this.id,
     required this.code,
@@ -82,9 +94,25 @@ class Coupon {
     this.validTill,
     this.isActive = true,
     this.bonusMinutes = 0,
+    this.validity = '',
+    this.benefit = '',
+    this.summary = '',
+    this.exAmount = 0,
+    this.exPay = 0,
+    this.exCredit = 0,
+    this.exExtra = 0,
+    this.exMinutes = 0,
   });
 
   factory Coupon.fromJson(Map<String, dynamic> json) => Coupon(
+        validity: json['validity']?.toString() ?? '',
+        benefit: json['benefit']?.toString() ?? '',
+        summary: json['summary']?.toString() ?? '',
+        exAmount: _num(json['example'], 'amount'),
+        exPay: _num(json['example'], 'pay'),
+        exCredit: _num(json['example'], 'credit'),
+        exExtra: _num(json['example'], 'extra'),
+        exMinutes: _num(json['example'], 'minutes').round(),
         id: json['id'] as int,
         code: json['code'] as String,
         title: json['title'] as String? ?? '',
@@ -99,6 +127,9 @@ class Coupon {
         isActive: (json['is_active'] as int?) == 1,
         bonusMinutes: (json['bonus_minutes'] as num?)?.toInt() ?? 0,
       );
+
+  static double _num(dynamic map, String key) =>
+      map is Map ? ((map[key] as num?)?.toDouble() ?? 0) : 0;
 
   bool get isValid {
     if (!isActive) return false;

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,7 +12,11 @@ import '../payment/payment_webview_screen.dart';
 /// balance, offers, amount input with min limit, coupon apply,
 /// clear savings breakdown, payment URL open.
 class RechargeScreen extends ConsumerStatefulWidget {
-  const RechargeScreen({super.key});
+  /// Set when opened from a coupon card on Home: the coupon is applied
+  /// automatically for [initialAmount] (or the coupon's own minimum).
+  final String? initialCoupon;
+  final double? initialAmount;
+  const RechargeScreen({super.key, this.initialCoupon, this.initialAmount});
 
   @override
   ConsumerState<RechargeScreen> createState() => _RechargeScreenState();
@@ -26,6 +31,10 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
   Coupon? _appliedCoupon;
   String? _couponError;
   bool _checkingCoupon = false;
+  // Exact numbers from the server for the applied coupon (pay, credit, extra,
+  // minutes, dates) so the app and the website always show the same thing.
+  Map<String, dynamic>? _couponData;
+  Timer? _reapplyTimer;
 
   // Preset amounts — built from offers + min limit
   List<double> get _presets {
@@ -41,24 +50,78 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
     return amounts;
   }
 
-  double get _bonus =>
-      _selectedOffer?.bonusFor(_amount ?? 0) ?? 0;
+  bool get _hasQuote => _appliedCoupon != null && _couponData != null;
+
+  double _q(String key, double fallback) =>
+      (_couponData?[key] as num?)?.toDouble() ?? fallback;
+
+  double get _bonus => _couponData?['offer_dropped'] == true
+      ? 0
+      : (_selectedOffer?.bonusFor(_amount ?? 0) ?? 0);
 
   double get _couponSavings =>
       _appliedCoupon?.savingsFor(_amount ?? 0) ?? 0;
 
-  double get _totalSavings => _bonus > 0 ? _bonus : _couponSavings;
+  double get _totalSavings => _hasQuote
+      ? _q('extra', 0)
+      : (_bonus > 0 ? _bonus : _couponSavings);
 
   /// Minutes this recharge adds (offer + coupon)
-  int get _freeMinutes =>
-      (_selectedOffer?.bonusMinutes ?? 0) + (_appliedCoupon?.bonusMinutes ?? 0);
+  int get _freeMinutes => _hasQuote
+      ? _q('minutes_total', 0).round()
+      : (_selectedOffer?.bonusMinutes ?? 0) +
+          (_appliedCoupon?.bonusMinutes ?? 0);
 
-  /// What user pays vs what lands in wallet
-  double get _walletCredit =>
-      (_amount ?? 0) + _bonus + _couponSavings;
+  /// What lands in the wallet
+  double get _walletCredit => _hasQuote
+      ? _q('credit', (_amount ?? 0))
+      : (_amount ?? 0) + _bonus + _couponSavings;
+
+  /// What the user actually pays (a discount coupon lowers it)
+  double get _payAmount =>
+      _hasQuote ? _q('pay', (_amount ?? 0)) : (_amount ?? 0);
+
+  @override
+  void initState() {
+    super.initState();
+    final code = widget.initialCoupon?.trim().toUpperCase();
+    if (code != null && code.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _autoApply(code));
+    }
+  }
+
+  /// Coupon card tapped on Home: fill the amount and apply the coupon.
+  Future<void> _autoApply(String code) async {
+    await ref.read(walletProvider.notifier).fetch();
+    if (!mounted) return;
+    final wallet = ref.read(walletProvider);
+    final match = wallet.coupons.where((c) => c.code.toUpperCase() == code);
+    var amt = widget.initialAmount ??
+        (match.isNotEmpty && match.first.minRecharge > 0
+            ? match.first.minRecharge
+            : wallet.minRecharge);
+    if (amt < wallet.minRecharge) amt = wallet.minRecharge;
+    setState(() {
+      _amount = amt;
+      _amountCtrl.text = amt.toInt().toString();
+      _couponCtrl.text = code;
+      _autoPickOffer();
+    });
+    await _applyCoupon();
+  }
+
+  /// Amount changed while a coupon is applied: ask the server again.
+  void _scheduleReapply() {
+    if (_appliedCoupon == null) return;
+    _reapplyTimer?.cancel();
+    _reapplyTimer = Timer(const Duration(milliseconds: 450), () {
+      if (mounted && _amount != null) _applyCoupon();
+    });
+  }
 
   @override
   void dispose() {
+    _reapplyTimer?.cancel();
     _amountCtrl.dispose();
     _couponCtrl.dispose();
     super.dispose();
@@ -70,6 +133,7 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
       _amountCtrl.text = v.toInt().toString();
       _autoPickOffer();
     });
+    _scheduleReapply();
   }
 
   /// Auto-apply the best offer for this amount
@@ -97,13 +161,16 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
       _checkingCoupon = true;
       _couponError = null;
     });
+    Map<String, dynamic>? quote;
     final err = await ref
         .read(walletProvider.notifier)
-        .applyCoupon(code, _amount!);
+        .applyCoupon(code, _amount!, onData: (d) => quote = d);
+    if (!mounted) return;
     if (err != null) {
       setState(() {
         _couponError = err;
         _appliedCoupon = null;
+        _couponData = null;
         _checkingCoupon = false;
       });
       return;
@@ -116,7 +183,19 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
             c.code.toUpperCase() == code && c.isValid)
         .toList();
     setState(() {
-      _appliedCoupon = match.isNotEmpty ? match.first : null;
+      // A valid code that is not in the public list (e.g. a private coupon)
+      // is still applied, using the server numbers.
+      _appliedCoupon = match.isNotEmpty
+          ? match.first
+          : Coupon(
+              id: 0,
+              code: code,
+              title: (quote?['message'] as String?) ?? code,
+              minRecharge: 0,
+              bonusMinutes: (quote?['bonus_minutes'] as num?)?.toInt() ?? 0,
+              validity: (quote?['validity'] as String?) ?? '',
+            );
+      _couponData = quote;
       _checkingCoupon = false;
     });
   }
@@ -179,6 +258,7 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
         _amount = null;
         _amountCtrl.clear();
         _appliedCoupon = null;
+        _couponData = null;
         _couponCtrl.clear();
         _selectedOffer = null;
       });
@@ -463,6 +543,7 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
                         _amount = amt;
                         _autoPickOffer();
                       });
+                      _scheduleReapply();
                     },
                   ),
                   const SizedBox(height: 16),
@@ -518,10 +599,9 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
                         const SizedBox(width: 5),
                         Expanded(
                           child: Text(
-                            _appliedCoupon!.bonusMinutes > 0 &&
-                                    _couponSavings <= 0
-                                ? '${_appliedCoupon!.code} applied — ${_appliedCoupon!.bonusMinutes} minutes'
-                                : '${_appliedCoupon!.code} applied — saving ₹${_couponSavings.toStringAsFixed(0)}',
+                            _freeMinutes > 0 && _totalSavings <= 0
+                                ? '${_appliedCoupon!.code} applied — $_freeMinutes minutes'
+                                : '${_appliedCoupon!.code} applied — you get ₹${_totalSavings.toStringAsFixed(0)} extra',
                             style: AppTextStyles.bodySmall.copyWith(
                               color: AppColors.success,
                               fontWeight: FontWeight.w600,
@@ -531,12 +611,37 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
                         GestureDetector(
                           onTap: () => setState(() {
                             _appliedCoupon = null;
+                            _couponData = null;
                             _couponCtrl.clear();
                           }),
                           child: const Icon(Icons.close,
                               size: 16, color: AppColors.textSecondary),
                         ),
                       ],
+                    ),
+                  ],
+                  // Same sentence as the website: pay, get, extra, minutes, dates
+                  if (_hasQuote &&
+                      ((_couponData!['summary'] as String?) ?? '')
+                          .isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.success.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                            color: AppColors.success.withOpacity(0.25)),
+                      ),
+                      child: Text(
+                        _couponData!['summary'] as String,
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.success,
+                          fontWeight: FontWeight.w600,
+                          height: 1.4,
+                        ),
+                      ),
                     ),
                   ],
                   const SizedBox(height: 20),
@@ -576,6 +681,12 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
                               isSaving: true,
                             ),
                           const Divider(height: 20),
+                          if (_payAmount != (_amount ?? 0))
+                            _breakdownRow(
+                              'You Pay',
+                              '₹${_payAmount.toStringAsFixed(0)}',
+                              isBold: true,
+                            ),
                           _breakdownRow(
                             'Wallet Credit',
                             '₹${_walletCredit.toStringAsFixed(0)}',
@@ -636,7 +747,7 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
                         : const Icon(Icons.payment_rounded),
                     label: Text(
                       _amount != null && _amount! >= state.minRecharge
-                          ? 'Pay ₹${_amount!.toStringAsFixed(0)} via Razorpay'
+                          ? 'Pay ₹${_payAmount.toStringAsFixed(0)} via Razorpay'
                           : 'Select Amount to Recharge',
                     ),
                   ),
