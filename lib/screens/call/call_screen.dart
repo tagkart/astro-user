@@ -30,6 +30,10 @@ import '../../providers/home_provider.dart';
 
 enum CallPhase { ringing, active, ended }
 
+/// True when the last call really connected (answered). The chat screen reads
+/// it after the call screen closes, to ask for feedback.
+bool lastCallWasConnected = false;
+
 class CallScreen extends ConsumerStatefulWidget {
   final bool urgent;
   final ChatSession session;
@@ -96,6 +100,7 @@ class _CallScreenState extends ConsumerState<CallScreen>
 
   // ── 1. Ring the astrologer ────────────────────────────────────────────────
   Future<void> _startCall() async {
+    lastCallWasConnected = false;
     // The mic must be allowed before ZEGO opens it (else NotAllowedError)
     final mic = await Permission.microphone.request();
     if (!mounted) return;
@@ -154,6 +159,7 @@ class _CallScreenState extends ConsumerState<CallScreen>
       if (_phase == CallPhase.ringing) {
         RingService.instance.stop();
         setState(() => _phase = CallPhase.active);
+        lastCallWasConnected = true;
         _joinRoom(st);
         // Smooth 1 s timer between polls; each poll corrects it
         _tickTimer = Timer.periodic(const Duration(seconds: 1), (_) {

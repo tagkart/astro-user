@@ -12,6 +12,7 @@ class ChatSession {
   final double minBalanceToStart;
   final int freeSeconds; // Minutes wallet (seconds)
   final int minMinutesSeconds; // minutes needed to start without wallet money
+  final bool hasBirthDetails; // DOB / time / place already saved (asked once)
   final bool isActive;      // true = chat session already running
   final bool isWaiting;     // true = request sent, waiting for admin accept
   final double billedSeconds; // seconds billed so far in current session
@@ -29,6 +30,7 @@ class ChatSession {
     this.minBalanceToStart = 0,
     this.freeSeconds = 0,
     this.minMinutesSeconds = 300,
+    this.hasBirthDetails = true,
     this.isActive = false,
     this.isWaiting = false,
     this.billedSeconds = 0,
@@ -65,6 +67,7 @@ class ChatSession {
       walletBalance:           dbl('wallet_balance'),
       minBalanceToStart:       dbl('min_balance_to_start'),
       freeSeconds:             dbl('free_min_seconds').toInt(),
+      hasBirthDetails: flag('has_birth_details', def: true),
       minMinutesSeconds: dbl('min_minutes_seconds') > 0
           ? dbl('min_minutes_seconds').toInt()
           : 300,
@@ -74,6 +77,26 @@ class ChatSession {
       chargedSoFar:            dbl('charged_so_far'),
     );
   }
+
+  /// Same session, birth details now saved
+  ChatSession withBirthDetails() => ChatSession(
+        astrologerOnline: astrologerOnline,
+        chatEnabled: chatEnabled,
+        callEnabled: callEnabled,
+        chatRatePerMinute: chatRatePerMinute,
+        callRatePerMinute: callRatePerMinute,
+        urgentChatRatePerMinute: urgentChatRatePerMinute,
+        urgentCallRatePerMinute: urgentCallRatePerMinute,
+        walletBalance: walletBalance,
+        minBalanceToStart: minBalanceToStart,
+        freeSeconds: freeSeconds,
+        minMinutesSeconds: minMinutesSeconds,
+        hasBirthDetails: true,
+        isActive: isActive,
+        isWaiting: isWaiting,
+        billedSeconds: billedSeconds,
+        chargedSoFar: chargedSoFar,
+      );
 
   bool get hasUrgentChat => urgentChatRatePerMinute > 0;
   bool get hasUrgentCall => urgentCallRatePerMinute > 0;

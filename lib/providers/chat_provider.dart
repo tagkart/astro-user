@@ -51,6 +51,11 @@ class ChatState {
 class ChatNotifier extends StateNotifier<ChatState> {
   ChatNotifier() : super(const ChatState());
 
+  /// Birth details were just saved: no need to ask again
+  void markBirthSaved() {
+    state = state.copyWith(session: state.session.withBirthDetails());
+  }
+
   /// Clear chat (user side only). Returns true when cleared.
   Future<bool> clearChat() async {
     try {

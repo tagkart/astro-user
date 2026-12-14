@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../api/chat_api.dart';
 import '../../core/app_colors.dart';
 import '../../core/app_text_styles.dart';
 import '../../core/ring_service.dart';
@@ -13,6 +14,9 @@ import '../../models/message.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/home_provider.dart';
+import '../call/call_screen.dart' show lastCallWasConnected;
+import 'birth_details_sheet.dart';
+import 'review_dialog.dart';
 import '../home/home_screen.dart' show AdminAvatar;
 
 class ChatScreen extends ConsumerStatefulWidget {
@@ -27,6 +31,31 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _scrollCtrl = ScrollController();
   final _picker = ImagePicker();
   bool _wasWaiting = false;
+  bool _reviewBusy = false;
+
+  /// Birth details are asked once, before the first chat or call.
+  Future<bool> _ensureBirthDetails(ChatSession session) async {
+    if (session.hasBirthDetails) return true;
+    final name = ref.read(authProvider).user?.name ?? '';
+    final saved = await showBirthDetailsSheet(context, name: name);
+    if (!saved || !mounted) return false;
+    ref.read(chatProvider.notifier).markBirthSaved();
+    return true;
+  }
+
+  /// Feedback popup after a chat / call (only if the user never gave feedback).
+  Future<void> _maybeAskReview() async {
+    if (_reviewBusy || !mounted) return;
+    _reviewBusy = true;
+    try {
+      final reviewed = await ChatApi.instance.hasReviewed();
+      if (!reviewed && mounted) await showReviewDialog(context);
+    } catch (_) {
+      // never block the chat because of the popup
+    } finally {
+      _reviewBusy = false;
+    }
+  }
 
   @override
   void initState() {
@@ -89,6 +118,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   // ── Start chat confirmation dialog ────────────────────────────────────────
   Future<void> _showStartChatDialog(ChatSession session) async {
+    if (!await _ensureBirthDetails(session) || !mounted) return;
+    session = ref.read(chatProvider).session;
     await showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -168,7 +199,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   // ── Call button press ─────────────────────────────────────────────────────
-  void _onCallTap(ChatSession session) {
+  Future<void> _onCallTap(ChatSession session) async {
+    if (!await _ensureBirthDetails(session) || !mounted) return;
+    session = ref.read(chatProvider).session;
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -188,6 +221,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           });
           // Back from the call: refresh wallet + show the call log line
           if (mounted) ref.read(chatProvider.notifier).refresh();
+          // A call that really connected: ask for feedback (once per user)
+          final connected = lastCallWasConnected;
+          lastCallWasConnected = false;
+          if (connected && mounted) _maybeAskReview();
         },
       ),
     );
@@ -224,6 +261,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     // Error snackbar
     ref.listen<ChatState>(chatProvider, (prev, next) {
+      // A running chat just ended (by the user, the astrologer or low balance):
+      // ask for feedback. Wait a moment so a late poll answer cannot fool us.
+      if (prev != null && prev.session.isActive && !next.session.isActive) {
+        Future.delayed(const Duration(seconds: 3), () {
+          if (mounted && !ref.read(chatProvider).session.isActive) {
+            _maybeAskReview();
+          }
+        });
+      }
       if (next.error != null && next.error != prev?.error) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(next.error!),

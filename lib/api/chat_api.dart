@@ -8,6 +8,44 @@ class ChatApi {
   ChatApi._();
   static final ChatApi instance = ChatApi._();
 
+  /// Birth details (saved once; sent to the astrologer with every chat / call)
+  Future<Map<String, dynamic>> fetchBirthDetails() async {
+    final res = await ApiClient.instance.get('/birth_details.php');
+    return res.data as Map<String, dynamic>;
+  }
+
+  Future<void> saveBirthDetails({
+    required String dob, // YYYY-MM-DD
+    required int hour, // 1-12
+    required int minute,
+    required String ampm, // AM | PM
+    required String country,
+    required String state,
+    required String city,
+  }) async {
+    await ApiClient.instance.post('/birth_details.php', data: {
+      'dob': dob,
+      'hour': hour,
+      'minute': minute,
+      'ampm': ampm,
+      'country': country,
+      'state': state,
+      'city': city,
+    });
+  }
+
+  /// Has this user already given feedback? (asked only once)
+  Future<bool> hasReviewed() async {
+    final res = await ApiClient.instance.get('/review.php');
+    final d = res.data;
+    return d is Map && (d['reviewed'] == true || d['reviewed'] == 1);
+  }
+
+  Future<void> submitReview({required int rating, required String comment}) async {
+    await ApiClient.instance
+        .post('/review.php', data: {'rating': rating, 'comment': comment});
+  }
+
   /// Clear the chat on the user's side only (the admin keeps every message)
   Future<void> clearChat() async {
     await ApiClient.instance.post('/clear_chat.php');
