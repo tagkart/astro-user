@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astro Bhushan · Home screen · Modern design</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap">
+<style>
+:root{--p:#8B0D1A;--p2:#BF1A2F;--pl:#F9EEF0;--bg:#F6F6F8;--ink:#1A1A1A;--mut:#6B6B6B;--line:#E8E8EC;--gold:#FFE08A;--ok:#198754;--or:#F57C00}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Poppins,sans-serif;background:#12121a;color:#fff;padding:32px 16px 60px}
+h1{text-align:center;font-size:24px;font-weight:700}
+.sub{text-align:center;color:#9a9ab0;font-size:13px;margin:6px 0 26px}
+.row{display:flex;gap:34px;justify-content:center;flex-wrap:wrap;align-items:flex-start}
+.cap{text-align:center;margin-bottom:12px}
+.cap b{display:inline-block;background:var(--p);color:#fff;font-size:11px;letter-spacing:.08em;padding:4px 14px;border-radius:99px}
+.cap i{font-style:normal;background:#22c55e;color:#04210f;font-size:9px;padding:2px 7px;border-radius:99px;margin-left:6px;font-weight:700}
+.note{width:390px;color:#a8a8bd;font-size:11.5px;line-height:1.55;margin-top:12px;text-align:center}
+.note b{color:#fff}
+.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;font-size:22px;line-height:1;display:inline-block;letter-spacing:normal;text-transform:none;white-space:nowrap;-webkit-font-feature-settings:'liga';font-feature-settings:'liga'}
+.ms.f{font-variation-settings:'FILL' 1}
+/* phone */
+.ph{width:390px;height:844px;background:var(--bg);border-radius:42px;border:9px solid #000;overflow:hidden;position:relative;color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.sb{height:28px;display:flex;justify-content:space-between;align-items:center;padding:6px 22px 0;font-size:11px;font-weight:600;color:#fff;position:relative;z-index:3}
+.scroll{position:absolute;top:0;left:0;right:0;bottom:70px;overflow:hidden}
+/* header */
+.hd{color:#fff;background:linear-gradient(160deg,var(--p) 0%,var(--p2) 100%);padding:0 18px 62px;border-radius:0 0 30px 30px;position:relative}
+.hd-row{display:flex;align-items:center;gap:11px;padding-top:6px}
+.av{width:42px;height:42px;border-radius:50%;background:#fff;color:var(--p);display:grid;place-items:center;font-weight:700;border:2px solid rgba(255,255,255,.5);position:relative}
+.av::after{content:'';position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid var(--p)}
+.hi small{display:block;font-size:11px;opacity:.85}
+.hi b{font-size:16px;font-weight:600}
+.hd-r{margin-left:auto;display:flex;gap:8px}
+.ib{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.16);display:grid;place-items:center;position:relative;color:#fff}
+.ib em{position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--gold);border:1.5px solid var(--p)}
+.wal .add{color:#fff}
+.wal{position:absolute;left:18px;right:18px;bottom:-30px;background:#fff;border-radius:18px;box-shadow:0 8px 24px rgba(139,13,26,.18);padding:11px 14px;display:flex;align-items:center;gap:11px;color:var(--ink)}
+.wal .wi{width:38px;height:38px;border-radius:11px;background:var(--pl);color:var(--p);display:grid;place-items:center}
+.wal small{display:block;font-size:10px;color:var(--mut)}
+.wal b{font-size:17px;font-weight:700}
+.wal .mn{font-size:10.5px;font-weight:600;color:var(--ok);background:#e8f6ee;border-radius:99px;padding:2px 8px;margin-left:6px}
+.wal .add{margin-left:auto;background:var(--p);color:#fff;border-radius:12px;padding:8px 13px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px}
+.body{padding:44px 0 0}
+.pad{padding:0 16px}
+/* hero slider */
+.hero{color:#fff;margin:0 16px;border-radius:22px;overflow:hidden;height:176px;position:relative;background:linear-gradient(135deg,#3b0a12 0%,#8B0D1A 45%,#e08a1e 100%);display:flex;align-items:center;justify-content:center}
+.hero .t{position:absolute;left:16px;bottom:30px;right:16px}
+.hero .t small{font-size:10px;letter-spacing:.14em;color:var(--gold);font-weight:600}
+.hero .t b{display:block;font-size:19px;line-height:1.2;margin-top:2px}
+.hero .glyph{position:absolute;right:-14px;top:-18px;font-size:140px;opacity:.16;font-variation-settings:'FILL' 1}
+.dots{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:5px}
+.dots i{width:6px;height:6px;border-radius:99px;background:rgba(255,255,255,.45)}
+.dots i.on{width:18px;background:#fff}
+.nm{text-align:center;margin:10px 16px 0}
+.nm b{font-size:15px;font-weight:700}
+.nm span{display:inline-flex;align-items:center;gap:4px;margin-top:3px;font-size:11px;font-weight:600;color:var(--p);background:var(--pl);border-radius:99px;padding:2px 10px}
+/* coupon slider */
+.sl-h{display:flex;align-items:center;justify-content:space-between;margin:16px 16px 8px}
+.sl-h b{font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px}
+.sl-h b .ms{color:var(--or);font-size:19px}
+.sl-h small{font-size:11px;color:var(--mut)}
+.cps{display:flex;gap:10px;padding:0 16px;overflow:hidden}
+.cp{flex:0 0 322px;border-radius:20px;padding:13px 15px 11px;color:#fff;position:relative;overflow:hidden;background:linear-gradient(135deg,#8B0D1A 0%,#BF1A2F 60%,#d4572f 100%);box-shadow:0 8px 20px rgba(139,13,26,.25);height:158px}
+.cp::before{content:'';position:absolute;right:-34px;top:-40px;width:130px;height:130px;border-radius:50%;background:rgba(255,224,138,.16)}
+.cp.alt{background:linear-gradient(135deg,#0f5132 0%,#198754 70%,#3fae7c 100%);box-shadow:0 8px 20px rgba(25,135,84,.25)}
+.cp .t1{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--gold);position:relative}
+.cp .t1 .ms{font-size:14px}
+.cp .code{margin-left:auto;background:#fff;color:var(--p);font-size:11.5px;font-weight:800;letter-spacing:.1em;padding:3px 9px;border-radius:8px;border:1.5px dashed #d9a441}
+.cp.alt .code{color:#0f5132}
+.cp .t2{font-size:12.5px;font-weight:600;margin-top:5px;position:relative}
+.cp .deal{font-size:19px;font-weight:800;margin-top:2px;position:relative;white-space:nowrap}
+.cp .deal small{font-size:10.5px;font-weight:500;opacity:.9}
+.cp .chips{display:flex;gap:6px;margin-top:6px;position:relative}
+.cp .chips span{font-size:10.5px;font-weight:700;border-radius:99px;padding:2px 9px;background:var(--gold);color:#5a3a00}
+.cp .chips span.w{background:rgba(255,255,255,.2);color:#fff}
+.cp .ft{position:absolute;left:15px;right:15px;bottom:10px;display:flex;align-items:center;justify-content:space-between;font-size:10.5px}
+.cp .ft b{background:#fff;color:var(--p);border-radius:99px;padding:4px 12px;font-size:11px}
+.cp.alt .ft b{color:#0f5132}
+.dts{display:flex;justify-content:center;gap:5px;margin-top:8px}
+.dts i{width:6px;height:6px;border-radius:99px;background:#d9c4c7}
+.dts i.on{width:18px;background:var(--p)}
+/* first-call banner */
+.fc{margin:14px 16px 0;border-radius:20px;padding:2px;background:linear-gradient(90deg,#fbbf24,#fde68a,#f59e0b)}
+.fc div{background:linear-gradient(90deg,#fffaf0,#fff);border-radius:18px;padding:11px 13px;display:flex;align-items:center;gap:11px}
+.fc .gi{width:42px;height:42px;border-radius:50%;background:#fef3c7;display:grid;place-items:center;color:#b45309}
+.fc small{font-size:9.5px;font-weight:700;letter-spacing:.12em;color:#d97706}
+.fc b{display:block;font-size:14px;font-weight:800;line-height:1.2}
+.fc b u{text-decoration:none;color:var(--p)}
+.fc span{font-size:10.5px;color:var(--mut)}
+.fc .go{margin-left:auto;color:var(--p)}
+/* quick actions */
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 16px 0}
+.qb{border-radius:18px;padding:13px;display:flex;align-items:center;gap:10px;color:#fff;font-size:13px;font-weight:700}
+.qb small{display:block;font-size:10.5px;font-weight:500;opacity:.9}
+.qb .ic{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.22);display:grid;place-items:center}
+.qb.c{background:linear-gradient(135deg,#F57C00,#ff9d2e)}
+.qb.p{background:linear-gradient(135deg,#198754,#2fb57a)}
+/* sections */
+.sh{display:flex;align-items:center;justify-content:space-between;margin:18px 16px 9px}
+.sh b{font-size:14.5px;font-weight:700}
+.sh a{font-size:11.5px;color:var(--p);font-weight:600}
+.svc{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;padding:0 16px}
+.svc div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:11px 4px;text-align:center;font-size:10.5px;font-weight:600}
+.svc .ms{display:grid;width:36px;height:36px;margin:0 auto 5px;border-radius:12px;background:var(--pl);color:var(--p);place-items:center;font-size:20px}
+.ac{margin:0 16px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:13px;display:flex;gap:12px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.04)}
+.ac .im{width:60px;height:60px;border-radius:18px;background:linear-gradient(135deg,var(--pl),#fff);display:grid;place-items:center;color:var(--p);font-size:30px;position:relative}
+.ac .im::after{content:'';position:absolute;right:-2px;bottom:-2px;width:13px;height:13px;border-radius:50%;background:#22c55e;border:2px solid #fff}
+.ac b{font-size:14.5px}
+.ac small{display:block;font-size:11px;color:var(--mut);margin-top:1px}
+.tg{display:flex;gap:6px;margin-top:6px}
+.tg span{font-size:10px;font-weight:600;border-radius:99px;padding:2px 9px}
+.tg .g{background:#e8f6ee;color:var(--ok)}.tg .r{background:var(--pl);color:var(--p)}
+.rv{display:flex;gap:10px;padding:0 16px;overflow:hidden}
+.rc{flex:0 0 226px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px}
+.rc .st{color:#f5b301;font-size:12px;letter-spacing:1px}
+.rc p{font-size:11.5px;margin:5px 0 9px;line-height:1.45}
+.rc .u{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600}
+.rc .u i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--pl);color:var(--p);display:grid;place-items:center;font-weight:700;font-size:11px}
+.rc .u small{display:block;font-size:9px;color:var(--mut);font-weight:400}
+/* bottom nav */
+.nav{position:absolute;left:0;right:0;bottom:0;height:70px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;padding:0 8px 6px}
+.nav div{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9.5px;color:#8E8E93;font-weight:500;min-width:52px}
+.nav div.on{color:var(--p);font-weight:700}
+.nav div.on .ms{background:var(--pl);border-radius:14px;padding:3px 14px;font-variation-settings:'FILL' 1}
+.nav .ms{font-size:23px}
+/* floating */
+.fab{position:absolute;right:16px;bottom:84px;background:var(--or);color:#fff;border-radius:99px;padding:10px 16px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;box-shadow:0 8px 20px rgba(245,124,0,.4);z-index:4}
+.leg{max-width:880px;margin:40px auto 0;background:#1b1b27;border-radius:18px;padding:20px 24px;font-size:12.5px;line-height:1.7;color:#c9c9dc}
+.leg h3{color:#fff;font-size:14px;margin-bottom:8px}
+.leg li{margin-left:18px}
+.leg b{color:#fff}
+</style>
+</head>
+<body>
+<h1>Astro Bhushan · Home screen</h1>
+<div class="sub">Modern design · brand #8B0D1A · Poppins · real values from the live settings (Chat / Call ₹105/min · Coupon SALE05)</div>
+
+<div class="row">
+
+<!-- ============ PHONE 1 : TOP ============ -->
+<div>
+ <div class="cap"><b>HOME · TOP</b><i>NEW</i></div>
+ <div class="ph">
+  <div class="scroll">
+   <div class="hd">
+    <div class="sb"><span>10:42</span><span>5G ▮▮▮ 80%</span></div>
+    <div class="hd-row">
+      <div class="av">P</div>
+      <div class="hi"><small>Namaste,</small><b>Pooja Shah</b></div>
+      <div class="hd-r"><div class="ib"><span class="ms">notifications</span><em></em></div></div>
+    </div>
+    <div class="wal">
+      <div class="wi"><span class="ms f">account_balance_wallet</span></div>
+      <div><small>Wallet balance</small><b>₹650.00</b><span class="mn">11 min</span></div>
+      <div class="add"><span class="ms" style="font-size:16px">add</span>Add Fund</div>
+    </div>
+   </div>
+
+   <div class="body">
+    <div class="hero">
+      <span class="ms glyph">auto_awesome</span>
+      <div class="t"><small>VEDIC ASTROLOGY · KUNDLI · VASTU</small><b>Discover Your Destiny with Vedic Wisdom</b></div>
+      <div class="dots"><i></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="nm"><b>Astro Bhushan Suryakant Lawange Ji</b><br><span><span class="ms f" style="font-size:13px">workspace_premium</span>15+ Years Experience</span></div>
+
+    <div class="sl-h"><b><span class="ms f">local_offer</span>Coupon Offers</b><small>Swipe for more</small></div>
+    <div class="cps">
+      <div class="cp">
+        <div class="t1"><span class="ms f">local_offer</span>COUPON OFFER<span class="code">SALE05</span></div>
+        <div class="t2">Christmas</div>
+        <div class="deal">Pay ₹4,000 → Get ₹4,500 <small>in wallet</small></div>
+        <div class="chips"><span>+₹500 extra</span><span>+16 min chat / call</span><span class="w">Min ₹4,000</span></div>
+        <div class="ft"><span>Valid 14 Dec 2026 to 13 Jan 2027</span><b>Recharge now</b></div>
+      </div>
+      <div class="cp alt">
+        <div class="t1"><span class="ms f">local_offer</span>COUPON OFFER<span class="code">NEWYEAR</span></div>
+        <div class="t2">New Year bonus</div>
+        <div class="deal">Pay ₹1,000 → Get ₹1,150 <small>in wallet</small></div>
+        <div class="chips"><span>+₹150 extra</span><span>+6 min</span></div>
+        <div class="ft"><span>Valid till 05 Jan 2027</span><b>Recharge now</b></div>
+      </div>
+    </div>
+    <div class="dts"><i class="on"></i><i></i><i></i></div>
+
+    <div class="fc"><div>
+      <span class="gi"><span class="ms f">redeem</span></span>
+      <span><small>NEW USER OFFER</small><b>Your First Call is <u>10 min</u> FREE</b><span>with Astro Bhushan Ji · tap to start</span></span>
+      <span class="ms go">chevron_right</span>
+    </div></div>
+
+    <div class="qa">
+      <div class="qb c"><span class="ic"><span class="ms f">chat_bubble</span></span><span>Chat<small>₹105/min</small></span></div>
+      <div class="qb p"><span class="ic"><span class="ms f">call</span></span><span>Call<small>₹105/min</small></span></div>
+    </div>
+   </div>
+  </div>
+  <div class="nav">
+    <div class="on"><span class="ms">home</span>Home</div>
+    <div><span class="ms">event_available</span>Book</div>
+    <div><span class="ms">chat</span>Chat</div>
+    <div><span class="ms">smart_display</span>Videos</div>
+    <div><span class="ms">history</span>History</div>
+    <div><span class="ms">settings</span>Settings</div>
+  </div>
+ </div>
+ <div class="note">Wallet strip <b>header ke andar</b> (Add Fund ek tap). Slider ke neeche <b>Ji + experience</b>. Coupon cards <b>auto-scroll</b>, har coupon ka ek card. Card tap = recharge screen, coupon apne aap apply.</div>
+</div>
+
+<!-- ============ PHONE 2 : LOWER ============ -->
+<div>
+ <div class="cap"><b>HOME · LOWER (scrolled)</b></div>
+ <div class="ph">
+  <div class="scroll">
+   <div style="height:34px;background:linear-gradient(160deg,var(--p),var(--p2))"><div class="sb"><span>10:42</span><span>5G ▮▮▮ 80%</span></div></div>
+   <div class="sh" style="margin-top:14px"><b>Book a Consultation</b></div>
+   <div class="ac" style="margin-top:0;background:linear-gradient(135deg,#fff,#fbf3f4)">
+     <div class="im"><span class="ms f">event_available</span></div>
+     <div style="flex:1"><b>Get Personalized Guidance</b><small>Book a 1-to-1 appointment · choose your slot</small></div>
+     <span class="ms" style="color:var(--p)">arrow_forward</span>
+   </div>
+
+   <div class="sh"><b>Our Services</b><a>View all</a></div>
+   <div class="svc">
+     <div><span class="ms">auto_awesome</span>Vedic</div>
+     <div><span class="ms">style</span>Tarot</div>
+     <div><span class="ms">home</span>Vastu</div>
+     <div><span class="ms">tag</span>Numerology</div>
+   </div>
+
+   <div class="sh"><b>Meet Your Astrologer</b></div>
+   <div class="ac">
+     <div class="im"><span class="ms f">self_improvement</span></div>
+     <div style="flex:1"><b>Astro Bhushan</b><small>Vedic Astrology · Tarot · Vastu</small>
+       <div class="tg"><span class="g">Online</span><span class="r">Chat ₹105/min</span><span class="r">Call ₹105/min</span></div></div>
+   </div>
+
+   <div class="sh"><b>What Clients Say</b><a style="color:var(--mut)"><span class="ms f" style="font-size:13px;color:#f5b301;vertical-align:-2px">star</span> 4.9/5</a></div>
+   <div class="rv">
+     <div class="rc"><div class="st">★★★★★ <span style="color:var(--mut);font-size:10px">5.0</span></div><p>"Career ke baare me jo bataya sab sach hua!"</p><div class="u"><i>P</i><span>Priya Sharma<small>R20261618</small></span></div></div>
+     <div class="rc"><div class="st">★★★★★ <span style="color:var(--mut);font-size:10px">5.0</span></div><p>"Very accurate guidance, thank you"</p><div class="u"><i>R</i><span>Rahul Verma<small>R20267942</small></span></div></div>
+   </div>
+  </div>
+  <div class="fab"><span class="ms f" style="font-size:18px">chat_bubble</span>Chat now</div>
+  <div class="nav">
+    <div class="on"><span class="ms">home</span>Home</div>
+    <div><span class="ms">event_available</span>Book</div>
+    <div><span class="ms">chat</span>Chat</div>
+    <div><span class="ms">smart_display</span>Videos</div>
+    <div><span class="ms">history</span>History</div>
+    <div><span class="ms">settings</span>Settings</div>
+  </div>
+ </div>
+ <div class="note">Reviews <b>apne aap scroll</b> hote hain, har review ke neeche <b>Review ID</b>. Floating <b>Chat now</b> button hamesha haath ke paas.</div>
+</div>
+
+</div>
+
+<div class="leg">
+  <h3>Home screen · kya badla</h3>
+  <ul>
+    <li><b>Header + Wallet card:</b> naam, notification aur balance + minutes ek hi jagah. Add Fund seedha header se.</li>
+    <li><b>Coupon Offers slider:</b> admin ke har active coupon ka ek card. Expire ya band hote hi hat jata hai. Card par: code, pay → get, extra, minutes, validity.</li>
+    <li><b>Tap par:</b> Recharge screen khulti hai, coupon + amount apne aap bhar kar apply ho jata hai.</li>
+    <li><b>New user offer</b> alag gold banner mein (sirf jab tak first call use na ho).</li>
+    <li><b>Chat (orange) / Call (green)</b> ke do bade quick buttons, text 10-13px.</li>
+    <li><b>Bottom nav:</b> Home, Book, Chat, Videos, History, Settings. Phone back: Home ke bahar kisi tab se back = Home, Home se back = app band.</li>
+  </ul>
+</div>
+</body>
+</html>
