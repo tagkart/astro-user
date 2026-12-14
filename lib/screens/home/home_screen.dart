@@ -41,6 +41,13 @@ class HomeScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 12),
+                  // Same image slider as the website home page
+                  if (astrologer.heroSlides.isNotEmpty) ...[
+                    HeroSlider(images: astrologer.heroSlides),
+                    const SizedBox(height: 10),
+                    _NameUnderSlider(astrologer: astrologer),
+                    const SizedBox(height: 12),
+                  ],
                   _PromoBanner(astrologer: astrologer),
                   const SizedBox(height: 10),
                   // New user offer (admin-set minutes, hidden once used)
@@ -1017,6 +1024,212 @@ class _FirstCallOfferBannerState extends State<FirstCallOfferBanner>
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+// ── Website image slider ─────────────────────────────────────────────────────
+/// The same slides as the website home page (16:9 images, never cropped).
+/// Size follows the phone: small (< 360 dp) and medium phones use the full
+/// width, large phones / tablets get a wider, centred slider with a max width.
+class HeroSlider extends StatefulWidget {
+  final List<String> images;
+  const HeroSlider({super.key, required this.images});
+
+  @override
+  State<HeroSlider> createState() => _HeroSliderState();
+}
+
+class _HeroSliderState extends State<HeroSlider> {
+  final _page = PageController();
+  Timer? _auto;
+  int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _startAuto();
+  }
+
+  void _startAuto() {
+    _auto?.cancel();
+    if (widget.images.length < 2) return;
+    // Same speed as the website slider (3.5 s)
+    _auto = Timer.periodic(const Duration(milliseconds: 3500), (_) {
+      if (!mounted || !_page.hasClients) return;
+      final next = (_index + 1) % widget.images.length;
+      _page.animateToPage(next,
+          duration: const Duration(milliseconds: 600), curve: Curves.easeInOut);
+    });
+  }
+
+  @override
+  void dispose() {
+    _auto?.cancel();
+    _page.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, c) {
+      final w = c.maxWidth;
+      // small / medium / large
+      final double side = w < 360 ? 12 : (w < 600 ? 16 : 24);
+      final double maxW = w < 600 ? double.infinity : 720;
+      final double radius = w < 360 ? 14 : (w < 600 ? 18 : 24);
+      final double dot = w < 360 ? 6 : 7;
+
+      return Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxW),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: side),
+            child: AspectRatio(
+              aspectRatio: 16 / 9,
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(radius),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.10),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(radius),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Listener(
+                        // finger on the slider: pause; let go: continue
+                        onPointerDown: (_) => _auto?.cancel(),
+                        onPointerUp: (_) => _startAuto(),
+                        onPointerCancel: (_) => _startAuto(),
+                        child: PageView.builder(
+                          controller: _page,
+                          itemCount: widget.images.length,
+                          onPageChanged: (i) => setState(() => _index = i),
+                          itemBuilder: (_, i) => CachedNetworkImage(
+                            imageUrl: widget.images[i],
+                            fit: BoxFit.cover,
+                            placeholder: (_, __) =>
+                                Container(color: AppColors.shimmerBase),
+                            errorWidget: (_, __, ___) =>
+                                Container(color: AppColors.primaryLight),
+                          ),
+                        ),
+                      ),
+                      if (widget.images.length > 1)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 8,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              for (var i = 0; i < widget.images.length; i++)
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 250),
+                                  margin:
+                                      const EdgeInsets.symmetric(horizontal: 3),
+                                  width: i == _index ? dot * 2.4 : dot,
+                                  height: dot,
+                                  decoration: BoxDecoration(
+                                    color: i == _index
+                                        ? Colors.white
+                                        : Colors.white.withOpacity(0.55),
+                                    borderRadius: BorderRadius.circular(dot),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    });
+  }
+}
+
+/// "Astro Bhushan Ji" + "15+ Years Experience" under the slider.
+class _NameUnderSlider extends StatelessWidget {
+  final AstrologerInfo astrologer;
+  const _NameUnderSlider({required this.astrologer});
+
+  @override
+  Widget build(BuildContext context) {
+    final w = MediaQuery.of(context).size.width;
+    final double nameSize = w < 360 ? 16 : (w < 600 ? 18 : 22);
+    final double subSize = w < 360 ? 11.5 : (w < 600 ? 12.5 : 14);
+    final name = astrologer.name.trim().isEmpty ? 'Astro Bhushan' : astrologer.name.trim();
+    final exp = astrologer.experienceYears;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          Text(
+            name.toLowerCase().endsWith('ji') ? name : '$name Ji',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: nameSize,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              if (exp > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryLight,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.workspace_premium_rounded,
+                          size: subSize + 3, color: AppColors.primary),
+                      const SizedBox(width: 4),
+                      Text(
+                        '$exp+ Years Experience',
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: subSize,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (astrologer.title.trim().isNotEmpty)
+                Text(
+                  astrologer.title.trim(),
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: subSize,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }

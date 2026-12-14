@@ -32,6 +32,15 @@ class AstrologerInfo {
 
   bool get hasFirstCallOffer => firstCallFreeSeconds > 0;
 
+  /// Website home image slider (admin: General -> Slider), full image URLs.
+  final List<String> heroSlides;
+
+  /// Years of experience (admin: Rates & Profile), 0 = not set.
+  final int experienceYears;
+
+  /// Short title under the name, e.g. 'Vedic Astrologer' (may be empty).
+  final String title;
+
   const AstrologerInfo({
     required this.name,
     required this.bio,
@@ -49,6 +58,9 @@ class AstrologerInfo {
     this.bannerSubtitle = 'Vedic Astrology · Tarot · Vastu · Numerology',
     this.firstCallFreeSeconds = 0,
     this.firstCallFreeLabel = '',
+    this.heroSlides = const [],
+    this.experienceYears = 0,
+    this.title = '',
   });
 
   factory AstrologerInfo.fromJson(Map<String, dynamic> json) => AstrologerInfo(
@@ -73,6 +85,15 @@ class AstrologerInfo {
         firstCallFreeSeconds:
             int.tryParse('${json['first_call_free_seconds'] ?? 0}') ?? 0,
         firstCallFreeLabel: json['first_call_free_label']?.toString() ?? '',
+        heroSlides: json['hero_slides'] is List
+            ? (json['hero_slides'] as List)
+                .map((e) => e.toString())
+                .where((s) => s.startsWith('http'))
+                .toList()
+            : const [],
+        experienceYears:
+            int.tryParse('${json['experience_years'] ?? 0}') ?? 0,
+        title: json['title']?.toString() ?? '',
       );
 
   /// Fallback placeholder used before API loads

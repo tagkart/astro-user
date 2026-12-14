@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/auth_provider.dart';
+import 'app_back.dart';
 import '../models/chat_session.dart';
 import '../screens/home_shell.dart';
 import '../screens/home/home_screen.dart';
@@ -76,22 +77,22 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ── Auth routes (no bottom nav) ─────────────────────────────────────
       GoRoute(
         path: '/login',
-        builder: (_, __) => const LoginScreen(),
+        builder: (_, __) => const BackTo(target: '/home', child: LoginScreen()),
       ),
       GoRoute(
         path: '/signup',
-        builder: (_, __) => const SignupScreen(),
+        builder: (_, __) => const BackTo(target: '/login', child: SignupScreen()),
       ),
       GoRoute(
         path: '/verify-otp',
         builder: (_, state) {
           final email = state.extra as String? ?? '';
-          return VerifyOtpScreen(email: email);
+          return BackTo(target: '/signup', child: VerifyOtpScreen(email: email));
         },
       ),
       GoRoute(
         path: '/forgot-password',
-        builder: (_, __) => const ForgotPasswordScreen(),
+        builder: (_, __) => const BackTo(target: '/login', child: ForgotPasswordScreen()),
       ),
 
       // ── Settings sub-pages (no bottom nav) ─────────────────────────────

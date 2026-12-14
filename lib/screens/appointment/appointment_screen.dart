@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/app_back.dart';
 import '../../core/app_colors.dart';
 import '../../core/app_text_styles.dart';
 import '../../models/appointment.dart';
@@ -26,6 +27,7 @@ class _AppointmentScreenState extends ConsumerState<AppointmentScreen>
   void initState() {
     super.initState();
     _tabCtrl = TabController(length: 2, vsync: this);
+    AppBack.add(_onBack);
     if (ref.read(isAuthenticatedProvider)) {
       Future.microtask(() {
         ref.read(appointmentProvider.notifier).loadServices();
@@ -34,8 +36,38 @@ class _AppointmentScreenState extends ConsumerState<AppointmentScreen>
     }
   }
 
+  /// Phone back: History tab -> Book tab; then one booking step back
+  /// (Pay -> Details -> Slots -> Services). On Services: false (-> Home).
+  bool _onBack() {
+    if (!mounted) return false;
+    if (_tabCtrl.index == 1) {
+      _tabCtrl.animateTo(0);
+      return true;
+    }
+    final a = ref.read(appointmentProvider);
+    final n = ref.read(appointmentProvider.notifier);
+    if (a.completedBooking != null) {
+      n.reset();
+      return true;
+    }
+    if (a.orderResult != null) {
+      if (!a.isBooking) n.backToDetails(); // never while a payment is checked
+      return true;
+    }
+    if (a.selectedSlot != null) {
+      n.clearSlot();
+      return true;
+    }
+    if (a.selectedService != null) {
+      n.clearService();
+      return true;
+    }
+    return false;
+  }
+
   @override
   void dispose() {
+    AppBack.remove(_onBack);
     _tabCtrl.dispose();
     super.dispose();
   }
