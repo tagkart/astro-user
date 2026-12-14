@@ -4,6 +4,7 @@ class Review {
   final String text;
   final double rating;
   final String? createdAt;
+  final String? reviewCode; // R + year + 4 digits, e.g. R20261457
 
   const Review({
     required this.id,
@@ -11,6 +12,7 @@ class Review {
     required this.text,
     required this.rating,
     this.createdAt,
+    this.reviewCode,
   });
 
   factory Review.fromJson(Map<String, dynamic> json) => Review(
@@ -19,6 +21,7 @@ class Review {
         text: json['review_text'] as String,
         rating: (json['rating'] as num).toDouble(),
         createdAt: json['created_at'] as String?,
+        reviewCode: json['review_code']?.toString(),
       );
 
   /// Static fallback reviews shown before API loads

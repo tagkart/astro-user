@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -638,19 +639,73 @@ class _AstrologerCard extends ConsumerWidget {
 }
 
 // ── Reviews List ──────────────────────────────────────────────────────────────
-class _ReviewsList extends StatelessWidget {
+/// "What Clients Say": cards keep scrolling sideways on their own (like the
+/// website). Touch the list to hold it; it moves again after a moment.
+class _ReviewsList extends StatefulWidget {
   final List<Review> reviews;
   const _ReviewsList({required this.reviews});
 
   @override
+  State<_ReviewsList> createState() => _ReviewsListState();
+}
+
+class _ReviewsListState extends State<_ReviewsList> {
+  final _ctrl = ScrollController();
+  Timer? _tick;
+  Timer? _resume;
+  bool _held = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(milliseconds: 30), (_) {
+      if (_held || !_ctrl.hasClients) return;
+      _ctrl.jumpTo(_ctrl.offset + 1.4);
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    _resume?.cancel();
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _hold() {
+    _resume?.cancel();
+    _held = true;
+  }
+
+  void _release() {
+    _resume?.cancel();
+    _resume = Timer(const Duration(seconds: 2), () => _held = false);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return ListView.separated(
-      physics: const NeverScrollableScrollPhysics(),
-      shrinkWrap: true,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      itemCount: reviews.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
-      itemBuilder: (_, i) => _ReviewCard(review: reviews[i]),
+    final list = widget.reviews;
+    if (list.isEmpty) return const SizedBox.shrink();
+    return SizedBox(
+      height: 178,
+      child: Listener(
+        onPointerDown: (_) => _hold(),
+        onPointerUp: (_) => _release(),
+        onPointerCancel: (_) => _release(),
+        child: ListView.builder(
+          controller: _ctrl,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          // No itemCount: the list repeats forever
+          itemBuilder: (_, i) => Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: SizedBox(
+              width: 275,
+              child: _ReviewCard(review: list[i % list.length]),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -661,6 +716,9 @@ class _ReviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final initial = review.userName.isNotEmpty
+        ? review.userName[0].toUpperCase()
+        : '?';
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -670,44 +728,49 @@ class _ReviewCard extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ...List.generate(
-                review.rating.round(),
-                (_) => const Icon(Icons.star_rounded,
-                    color: Colors.amber, size: 14),
+              Row(
+                children: [
+                  ...List.generate(
+                    review.rating.round(),
+                    (_) => const Icon(Icons.star_rounded,
+                        color: Colors.amber, size: 14),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    review.rating.toStringAsFixed(1),
+                    style: const TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 6),
-              Text(
-                review.rating.toStringAsFixed(1),
-                style: const TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
-                ),
-              ),
+              const SizedBox(height: 6),
+              Text(review.text,
+                  style: AppTextStyles.bodyMedium,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(review.text,
-              style: AppTextStyles.bodyMedium,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis),
-          const SizedBox(height: 10),
           Row(
             children: [
               Container(
-                width: 26,
-                height: 26,
+                width: 28,
+                height: 28,
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
                   color: AppColors.primaryLight,
                 ),
                 child: Center(
                   child: Text(
-                    review.userName[0].toUpperCase(),
+                    initial,
                     style: const TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 11,
@@ -718,11 +781,33 @@ class _ReviewCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                review.userName,
-                style: AppTextStyles.bodySmall.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      review.userName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.bodySmall.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    // Review ID, just under the name (e.g. R20261457)
+                    if (review.reviewCode != null &&
+                        review.reviewCode!.isNotEmpty)
+                      Text(
+                        review.reviewCode!,
+                        style: const TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 10,
+                          letterSpacing: 0.4,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ],
@@ -732,7 +817,6 @@ class _ReviewCard extends StatelessWidget {
     );
   }
 }
-
 // ── New user offer banner ─────────────────────────────────────────────────────
 /// "🎁 NEW USER OFFER · Your First Call is 5 min FREE" — gold card with a
 /// moving shine. Minutes come from the admin setting (server), and the server

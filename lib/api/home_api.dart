@@ -16,7 +16,7 @@ class HomeApi {
 
   /// Fetch approved reviews — /api/user/reviews.php
   Future<List<Review>> fetchReviews() async {
-    final res  = await ApiClient.instance.get('/reviews.php');
+    final res  = await ApiClient.instance.get('/reviews.php', queryParameters: {'limit': 20});
     final raw  = res.data;
     late List<dynamic> list;
     if (raw is List) {
