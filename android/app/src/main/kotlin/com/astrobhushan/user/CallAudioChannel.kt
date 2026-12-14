@@ -107,7 +107,12 @@ object CallAudioChannel {
                     AudioDeviceInfo.TYPE_BLE_HEADSET,
                     AudioDeviceInfo.TYPE_BUILTIN_EARPIECE,
                 )
-                order.firstNotNullOfOrNull { t -> devices.firstOrNull { it.type == t } }
+                var best: AudioDeviceInfo? = null
+                for (t in order) {
+                    best = devices.firstOrNull { it.type == t }
+                    if (best != null) break
+                }
+                best
             }
             val ok = target != null && am.setCommunicationDevice(target)
             if (!ok) {
