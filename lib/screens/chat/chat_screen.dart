@@ -1082,7 +1082,10 @@ class _MessageBubble extends StatelessWidget {
         child: isImage && message.fileUrl != null
             ? _ImageBubble(url: message.fileUrl!, isAstro: isAstro)
             : isFile && message.fileUrl != null
-                ? _FileBubble(url: message.fileUrl!, isAstro: isAstro)
+                ? _FileBubble(
+                            url: message.fileUrl!,
+                            name: message.fileName,
+                            isAstro: isAstro)
                 : Padding(
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                     // IntrinsicWidth: the bubble is as wide as its text
@@ -1264,12 +1267,15 @@ class _FullScreenImageState extends State<_FullScreenImage> {
 
 class _FileBubble extends StatelessWidget {
   final String url;
+  final String? name; // original file name (else taken from the link)
   final bool isAstro;
-  const _FileBubble({required this.url, required this.isAstro});
+  const _FileBubble({required this.url, this.name, required this.isAstro});
 
   @override
   Widget build(BuildContext context) {
-    final name = url.split('/').last;
+    final label = (name != null && name!.trim().isNotEmpty)
+        ? name!.trim()
+        : url.split('/').last;
     return GestureDetector(
       onTap: () => launchUrl(Uri.parse(url),
           mode: LaunchMode.externalApplication),
@@ -1285,7 +1291,7 @@ class _FileBubble extends StatelessWidget {
             const SizedBox(width: 8),
             Flexible(
               child: Text(
-                name,
+                label,
                 style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 12,

@@ -5,6 +5,7 @@ class Message {
   final DateTime createdAt;
   final String? type;          // text | image | file | call
   final String? fileUrl;
+  final String? fileName; // original name of a shared file / PDF
   final bool isRead;           // user's message read by the astrologer
 
   const Message({
@@ -14,6 +15,7 @@ class Message {
     required this.createdAt,
     this.type = 'text',
     this.fileUrl,
+    this.fileName,
     this.isRead = false,
   });
 
@@ -47,6 +49,7 @@ class Message {
             DateTime.now(),
         type: json['type']?.toString(),
         fileUrl: _absUrl(json['file_url']?.toString()),
+        fileName: json['attachment_name']?.toString(),
         isRead: _flag(json['is_read']),
       );
 }
