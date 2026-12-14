@@ -205,7 +205,27 @@ class ActiveCallBanner extends ConsumerWidget {
                                   fontWeight: FontWeight.w600)),
                         ],
                         const SizedBox(width: 8),
-                        const Text('Tap to return to call', style: sub),
+                        if (s.usingMinutes)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 1),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF198754),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              'Minutes left ${formatCallTime(s.minutesLeftNow)}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                fontFamily: 'Poppins',
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          )
+                        else
+                          const Text('Tap to return to call', style: sub),
                       ]),
                     ],
                   ),

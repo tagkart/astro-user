@@ -210,6 +210,8 @@ class CallStatus {
   final int freeSeconds;
   final double ratePerMinute;
   final double balance;
+  final int minutesUsed; // Minutes wallet seconds used in this call so far
+  final int minutesLeft; // Minutes wallet seconds still left
   final String roomId;
   final String token;
   final int appId;
@@ -223,6 +225,8 @@ class CallStatus {
     this.freeSeconds = 60,
     this.ratePerMinute = 0,
     this.balance = 0,
+    this.minutesUsed = 0,
+    this.minutesLeft = 0,
     this.roomId = '',
     this.token = '',
     this.appId = 0,
@@ -241,6 +245,8 @@ class CallStatus {
         freeSeconds: j['free_seconds'] == null ? 60 : _int(j['free_seconds']),
         ratePerMinute: _dbl(j['rate_per_minute']),
         balance: _dbl(j['balance']),
+        minutesUsed: _int(j['free_min_used']),
+        minutesLeft: _int(j['free_min_left']),
         roomId: (j['room_id'] ?? '').toString(),
         token: (j['token'] ?? '').toString(),
         appId: _int(j['app_id']),

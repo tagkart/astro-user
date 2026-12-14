@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_colors.dart';
 import '../../core/constants.dart';
+import '../../core/minutes_format.dart';
 import '../../providers/call_provider.dart';
 import '../../providers/home_provider.dart';
 import '../../widgets/call_host.dart';
@@ -20,6 +21,9 @@ import '../home/home_screen.dart' show AdminAvatar;
 //    user back here. While the phone is still ringing, Back cancels the call.
 //  - Calls are started from the chat screen: callProvider.start(...).
 // ═══════════════════════════════════════════════════════════════════════════════
+
+/// Green used for free time and the Minutes wallet on the call screen.
+const _minutesGreen = Color(0xFF4ADE80);
 
 class CallScreen extends ConsumerStatefulWidget {
   const CallScreen({super.key});
@@ -291,18 +295,55 @@ class _CallScreenState extends ConsumerState<CallScreen>
                     fontFamily: 'Poppins', fontSize: 12, color: Colors.white),
               ),
               const SizedBox(height: 2),
-              Text(
-                isFree
-                    ? '🟢 Free · ${s.freeLeft}s remaining'
-                    : 'First ${s.freeSeconds} sec free',
-                style: TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 11,
-                  color: isFree
-                      ? const Color(0xFF4ade80)
-                      : Colors.white.withOpacity(0.45),
+              // Order of payment: free time -> Minutes (green, counting down,
+              // Charged stays Rs 0) -> wallet money (Charged counts up).
+              if (isFree) ...[
+                Text(
+                  '🟢 Free · ${s.freeLeft}s remaining',
+                  style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 11,
+                    color: _minutesGreen,
+                  ),
                 ),
-              ),
+                if (s.minutesTotal > 0)
+                  Text(
+                    'Then Minutes: ${minutesText(s.minutesTotal)}',
+                    style: const TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 11,
+                      color: _minutesGreen,
+                    ),
+                  ),
+              ] else if (s.usingMinutes)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.hourglass_bottom_rounded,
+                        size: 13, color: _minutesGreen),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Minutes left · ${minutesText(s.minutesLeftNow)}',
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: _minutesGreen,
+                      ),
+                    ),
+                  ],
+                )
+              else
+                Text(
+                  s.minutesTotal > 0
+                      ? 'Minutes used up · wallet is charging'
+                      : 'First ${s.freeSeconds} sec free',
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 11,
+                    color: Colors.white.withOpacity(0.55),
+                  ),
+                ),
             ],
           ),
         ),

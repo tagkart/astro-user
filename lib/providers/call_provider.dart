@@ -38,6 +38,9 @@ class CallState {
   final double charged;
   final int freeSeconds;
   final double rate;
+
+  /// Minutes wallet the user had when this call started (seconds): used + left.
+  final int minutesTotal;
   final bool muted;
   final bool speaker;
 
@@ -56,6 +59,7 @@ class CallState {
     this.charged = 0,
     this.freeSeconds = 60,
     this.rate = 0,
+    this.minutesTotal = 0,
     this.muted = false,
     this.speaker = false,
     this.wasConnected = false,
@@ -67,10 +71,21 @@ class CallState {
 
   int get freeLeft => (freeSeconds - elapsed).clamp(0, freeSeconds).toInt();
 
-  /// Live cost between polls (never below what the server charged).
+  /// Seconds after the free time.
+  int get _billable => elapsed > freeSeconds ? elapsed - freeSeconds : 0;
+
+  /// Minutes wallet used so far / left (counts down every second).
+  int get minutesUsedNow => _billable < minutesTotal ? _billable : minutesTotal;
+  int get minutesLeftNow => minutesTotal - minutesUsedNow;
+
+  /// Free time is over and the Minutes wallet is paying: charged stays Rs 0.
+  bool get usingMinutes => freeLeft == 0 && minutesTotal > 0 && minutesLeftNow > 0;
+
+  /// Wallet MONEY charged: starts only after the free time and the Minutes.
+  /// Live between polls (never below what the server charged).
   double get liveCharge {
-    final billable = elapsed - freeSeconds;
-    final l = billable > 0 ? billable * rate / 60 : 0.0;
+    final paidSeconds = _billable - minutesTotal;
+    final l = paidSeconds > 0 ? paidSeconds * rate / 60 : 0.0;
     return l > charged ? l : charged;
   }
 
@@ -82,6 +97,7 @@ class CallState {
     double? charged,
     int? freeSeconds,
     double? rate,
+    int? minutesTotal,
     bool? muted,
     bool? speaker,
     bool? wasConnected,
@@ -96,6 +112,7 @@ class CallState {
         charged: charged ?? this.charged,
         freeSeconds: freeSeconds ?? this.freeSeconds,
         rate: rate ?? this.rate,
+        minutesTotal: minutesTotal ?? this.minutesTotal,
         muted: muted ?? this.muted,
         speaker: speaker ?? this.speaker,
         wasConnected: wasConnected ?? this.wasConnected,
@@ -217,6 +234,8 @@ class CallNotifier extends StateNotifier<CallState> {
         charged: st.totalCharged,
         freeSeconds: st.freeSeconds,
         rate: st.ratePerMinute > 0 ? st.ratePerMinute : null,
+        // Minutes the user had at the start of the call (used + left)
+        minutesTotal: st.minutesUsed + st.minutesLeft,
       );
       return;
     }
