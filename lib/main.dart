@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/app_theme.dart';
 import 'core/fcm_service.dart';
 import 'core/router.dart';
+import 'widgets/call_host.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -52,6 +53,9 @@ class _AstroBhushanUserAppState extends ConsumerState<AstroBhushanUserApp> {
       theme: AppTheme.light,
       routerConfig: router,
       debugShowCheckedModeBanner: false,
+      // Keeps an ongoing call alive above every screen + the top call banner
+      builder: (context, child) =>
+          CallHost(child: child ?? const SizedBox.shrink()),
     );
   }
 }

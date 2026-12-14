@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/auth_provider.dart';
 import 'app_back.dart';
-import '../models/chat_session.dart';
 import '../screens/home_shell.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/auth/login_screen.dart';
@@ -120,14 +119,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ── Call screen (full screen, no bottom nav) ────────────────────
       GoRoute(
         path: '/call',
-        builder: (_, state) {
-          final extra = state.extra as Map<String, dynamic>? ?? {};
-          final urgent = extra['urgent'] as bool? ?? false;
-          final session = extra['session'] as ChatSession? ??
-              const ChatSession();
-          // The call screen rings the astrologer itself (request_call.php)
-          return CallScreen(urgent: urgent, session: session);
-        },
+        // UI only: the call itself runs in callProvider (started from Chat)
+        builder: (_, __) => const CallScreen(),
       ),
     ],
 

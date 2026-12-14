@@ -15,7 +15,7 @@ import '../../models/message.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/home_provider.dart';
-import '../call/call_screen.dart' show lastCallWasConnected;
+import '../../providers/call_provider.dart';
 import 'birth_details_sheet.dart';
 import 'review_dialog.dart';
 import '../home/home_screen.dart' show AdminAvatar;
@@ -212,6 +212,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
 
   // ── Call button press ─────────────────────────────────────────────────────
   Future<void> _onCallTap(ChatSession session) async {
+    // A call is already going on (minimised): go back to it
+    if (ref.read(callProvider).live) {
+      GoRouter.of(context).push('/call');
+      return;
+    }
     if (!await _ensureBirthDetails(session) || !mounted) return;
     session = ref.read(chatProvider).session;
     showModalBottomSheet(
@@ -224,19 +229,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
         onCall: (urgent) async {
           final router = GoRouter.of(context);
           Navigator.pop(context);
-          // The call screen rings the astrologer, shows Ringing → Active
-          // (free seconds) → Billing, and handles errors (offline, low
-          // balance, declined, no answer).
-          await router.push('/call', extra: {
-            'urgent': urgent,
-            'session': session,
-          });
-          // Back from the call: refresh wallet + show the call log line
-          if (mounted) ref.read(chatProvider.notifier).refresh();
-          // A call that really connected: ask for feedback (once per user)
-          final connected = lastCallWasConnected;
-          lastCallWasConnected = false;
-          if (connected && mounted) _maybeAskReview();
+          // The call runs in callProvider (rings the astrologer, Ringing →
+          // Active (free seconds) → Billing, handles errors: offline, low
+          // balance, declined, no answer). The call screen only shows it, and
+          // the user can minimise it. After the call (refresh, feedback) is
+          // handled globally.
+          ref
+              .read(callProvider.notifier)
+              .start(urgent: urgent, session: session);
+          await router.push('/call');
         },
       ),
     );
@@ -255,6 +256,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
 
     final chat = ref.watch(chatProvider);
     final session = chat.session;
+
+    // A call that really connected has ended: ask for feedback, but only once
+    // the call screen is closed (a dialog must not land on top of it).
+    final reviewPending = ref.watch(callReviewPendingProvider);
+    final callScreenOpen = ref.watch(callScreenOpenProvider);
+    if (reviewPending && !callScreenOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !ref.read(callReviewPendingProvider)) return;
+        ref.read(callReviewPendingProvider.notifier).state = false;
+        _maybeAskReview();
+      });
+    }
 
     // ── Ring management ───────────────────────────────────────────────────────
     // Start ring when waiting begins, stop when accepted or cancelled
