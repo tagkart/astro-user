@@ -1,6 +1,6 @@
 /// A consultation record — audio call or chat session.
-/// Shows duration (time) and amount deducted (price),
-/// like the website's user section.
+/// Shows the total time, how it was paid (free time, Minutes, wallet money)
+/// and the amount deducted, like the website's user section.
 class HistoryRecord {
   final int id;
   final String type;        // 'audio' | 'chat'
@@ -12,6 +12,12 @@ class HistoryRecord {
   final DateTime startedAt;
   final DateTime? endedAt;
 
+  /// How the time was paid, in seconds (-1 = old server, not available).
+  final int durationSeconds; // total
+  final int freeSeconds;     // free time (first minute / new-user offer)
+  final int minutesSeconds;  // from the Minutes wallet
+  final int paidSeconds;     // from wallet money, at the per-minute rate
+
   const HistoryRecord({
     required this.id,
     required this.type,
@@ -22,7 +28,14 @@ class HistoryRecord {
     required this.status,
     required this.startedAt,
     this.endedAt,
+    this.durationSeconds = -1,
+    this.freeSeconds = 0,
+    this.minutesSeconds = 0,
+    this.paidSeconds = 0,
   });
+
+  static int _int(dynamic v, [int fallback = 0]) =>
+      v == null ? fallback : (int.tryParse(v.toString()) ?? fallback);
 
   factory HistoryRecord.fromJson(Map<String, dynamic> j) => HistoryRecord(
         id: int.parse(j['id'].toString()),
@@ -39,15 +52,34 @@ class HistoryRecord {
         endedAt: j['ended_at'] != null
             ? DateTime.tryParse(j['ended_at'].toString())
             : null,
+        durationSeconds: _int(j['duration_seconds'], -1),
+        freeSeconds: _int(j['free_seconds']),
+        minutesSeconds: _int(j['minutes_seconds']),
+        paidSeconds: _int(j['paid_seconds']),
       );
 
   bool get isCall => type == 'audio';
   bool get isChat => type == 'chat';
   bool get isMissed => status == 'missed' || status == 'declined';
 
-  /// Human readable duration: "12 min", "1 hr 5 min", "45 sec"
+  /// The server sent the free / Minutes / paid split.
+  bool get hasBreakdown => durationSeconds >= 0;
+
+  /// "5 min 10 sec", "45 sec", "1 hr 5 min"
+  static String fmtSeconds(int s) {
+    if (s <= 0) return '0 sec';
+    final h = s ~/ 3600;
+    final m = (s % 3600) ~/ 60;
+    final sec = s % 60;
+    if (h > 0) return m > 0 ? '$h hr $m min' : '$h hr';
+    if (m > 0) return sec > 0 ? '$m min $sec sec' : '$m min';
+    return '$sec sec';
+  }
+
+  /// Total time of the session: "5 min 10 sec"
   String get durationLabel {
     if (isMissed) return '—';
+    if (hasBreakdown) return fmtSeconds(durationSeconds);
     if (billedMinutes == 0) return '$billedSeconds sec';
     if (billedMinutes < 60) return '$billedMinutes min';
     final h = billedMinutes ~/ 60;
@@ -55,7 +87,7 @@ class HistoryRecord {
     return m > 0 ? '$h hr $m min' : '$h hr';
   }
 
-  /// Human readable charge: "₹120.00" or "Free" for missed
+  /// Human readable charge: "₹120.00", or "—" when nothing was deducted
   String get chargeLabel =>
       isMissed || totalCharged <= 0 ? '—' : '₹${totalCharged.toStringAsFixed(2)}';
 

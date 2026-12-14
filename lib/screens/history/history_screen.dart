@@ -5,7 +5,12 @@ import '../../core/app_colors.dart';
 import '../../core/app_text_styles.dart';
 import '../../models/history_record.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/chat_action_provider.dart';
 import '../../providers/history_provider.dart';
+
+// Same colours as the Chat screen buttons: Chat orange, Call green
+const _chatColor = Color(0xFFF57C00);
+const _callColor = AppColors.success;
 
 class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({super.key});
@@ -23,6 +28,13 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         ref.read(historyProvider.notifier).fetch();
       }
     });
+  }
+
+  /// "Call again" / "Chat again": open Chat and its start sheet right away.
+  void _again(HistoryRecord r) {
+    ref.read(chatQuickActionProvider.notifier).state =
+        r.isCall ? 'call' : 'chat';
+    context.go('/chat');
   }
 
   @override
@@ -80,67 +92,43 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             },
           ),
         ],
+        // One slim line: All · Call · Chat (icons only for call and chat)
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(104),
-          child: Column(
-            children: [
-              // ── Filter tabs ──────────────────────────────────────────
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    _FilterChip(
-                      label: 'All',
-                      icon: Icons.list_rounded,
-                      selected: state.filter == 'all',
-                      onTap: () => ref
-                          .read(historyProvider.notifier)
-                          .setFilter('all'),
-                    ),
-                    const SizedBox(width: 8),
-                    _FilterChip(
-                      label: 'Calls',
-                      icon: Icons.phone_in_talk_rounded,
-                      selected: state.filter == 'audio',
-                      onTap: () => ref
-                          .read(historyProvider.notifier)
-                          .setFilter('audio'),
-                    ),
-                    const SizedBox(width: 8),
-                    _FilterChip(
-                      label: 'Chats',
-                      icon: Icons.chat_bubble_rounded,
-                      selected: state.filter == 'chat',
-                      onTap: () => ref
-                          .read(historyProvider.notifier)
-                          .setFilter('chat'),
-                    ),
-                  ],
+          preferredSize: const Size.fromHeight(50),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _FilterPill(
+                    label: 'All',
+                    selected: state.filter == 'all',
+                    onTap: () =>
+                        ref.read(historyProvider.notifier).setFilter('all'),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              // ── Summary chips ────────────────────────────────────────
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    _SummaryChip(
-                      icon: Icons.schedule_rounded,
-                      label:
-                          '${state.totalMinutes} min total',
-                    ),
-                    const SizedBox(width: 8),
-                    _SummaryChip(
-                      icon: Icons.currency_rupee_rounded,
-                      label:
-                          '₹${state.totalSpent.toStringAsFixed(0)} spent',
-                      highlight: true,
-                    ),
-                  ],
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _FilterPill(
+                    icon: Icons.phone_in_talk_rounded,
+                    semantics: 'Calls',
+                    selected: state.filter == 'audio',
+                    onTap: () =>
+                        ref.read(historyProvider.notifier).setFilter('audio'),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
-            ],
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _FilterPill(
+                    icon: Icons.chat_bubble_rounded,
+                    semantics: 'Chats',
+                    selected: state.filter == 'chat',
+                    onTap: () =>
+                        ref.read(historyProvider.notifier).setFilter('chat'),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -177,13 +165,46 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   onRefresh: () =>
                       ref.read(historyProvider.notifier).fetch(),
                   child: ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: state.records.length,
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                    // +1: the totals line on top
+                    itemCount: state.records.length + 1,
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
-                    itemBuilder: (_, i) =>
-                        _HistoryCard(record: state.records[i]),
+                    itemBuilder: (_, i) {
+                      if (i == 0) return _TotalsLine(state: state);
+                      final r = state.records[i - 1];
+                      return _HistoryCard(
+                        record: r,
+                        onAgain: () => _again(r),
+                      );
+                    },
                   ),
                 ),
+    );
+  }
+}
+
+// ── Totals line (one small line, scrolls with the list) ──────────────────────
+class _TotalsLine extends StatelessWidget {
+  final HistoryState state;
+  const _TotalsLine({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const Icon(Icons.schedule_rounded,
+            size: 14, color: AppColors.textSecondary),
+        const SizedBox(width: 4),
+        Text(HistoryRecord.fmtSeconds(state.totalSeconds),
+            style: AppTextStyles.caption.copyWith(
+                fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+        const SizedBox(width: 12),
+        const Icon(Icons.currency_rupee_rounded,
+            size: 14, color: AppColors.textSecondary),
+        Text('${state.totalSpent.toStringAsFixed(0)} spent',
+            style: AppTextStyles.caption.copyWith(
+                fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+      ],
     );
   }
 }
@@ -191,40 +212,41 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
 // ── History card ─────────────────────────────────────────────────────────────
 class _HistoryCard extends StatelessWidget {
   final HistoryRecord record;
-  const _HistoryCard({required this.record});
+  final VoidCallback onAgain;
+  const _HistoryCard({required this.record, required this.onAgain});
 
   @override
   Widget build(BuildContext context) {
-    final missed = record.isMissed;
+    final r = record;
+    final missed = r.isMissed;
+    final accent = r.isCall ? _callColor : _chatColor;
 
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.cardBg,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // ── Top: type, date, status ────────────────────────────────────
           Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: record.isCall
-                      ? AppColors.success.withOpacity(0.1)
-                      : AppColors.primaryLight,
+                  color: accent.withOpacity(0.12),
                 ),
                 child: Icon(
-                  record.isCall
+                  r.isCall
                       ? Icons.phone_in_talk_rounded
                       : Icons.chat_bubble_rounded,
-                  size: 20,
-                  color: record.isCall
-                      ? AppColors.success
-                      : AppColors.primary,
+                  size: 19,
+                  color: accent,
                 ),
               ),
               const SizedBox(width: 10),
@@ -232,26 +254,11 @@ class _HistoryCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      record.isCall ? 'Audio Call' : 'Chat Consultation',
-                      style: AppTextStyles.titleSmall,
-                    ),
-                    const SizedBox(height: 2),
-                    Row(
-                      children: [
-                        Icon(Icons.calendar_today_outlined,
-                            size: 11, color: AppColors.textSecondary),
-                        const SizedBox(width: 3),
-                        Text(_fmtDate(record.startedAt),
-                            style: AppTextStyles.caption),
-                        const SizedBox(width: 8),
-                        Icon(Icons.access_time_rounded,
-                            size: 11, color: AppColors.textSecondary),
-                        const SizedBox(width: 3),
-                        Text(_fmtTime(record.startedAt),
-                            style: AppTextStyles.caption),
-                      ],
-                    ),
+                    Text(r.isCall ? 'Call' : 'Chat',
+                        style: AppTextStyles.titleSmall),
+                    const SizedBox(height: 1),
+                    Text('${_fmtDate(r.startedAt)} · ${_fmtTime(r.startedAt)}',
+                        style: AppTextStyles.caption),
                   ],
                 ),
               ),
@@ -265,7 +272,7 @@ class _HistoryCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  record.statusLabel,
+                  r.statusLabel,
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 10,
@@ -276,94 +283,135 @@ class _HistoryCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              const Icon(Icons.person_rounded,
-                  size: 12, color: AppColors.textSecondary),
-              const SizedBox(width: 4),
-              Text('Astro Bhushan', style: AppTextStyles.caption),
-              const Spacer(),
-              Text(
-                '₹${record.ratePerMinute.toStringAsFixed(0)}/min',
-                style: AppTextStyles.caption
-                    .copyWith(fontWeight: FontWeight.w600),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
+
+          // ── Total time + amount ────────────────────────────────────────
+          if (!missed) ...[
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.timer_outlined,
-                              size: 13,
-                              color: missed
-                                  ? AppColors.textSecondary
-                                  : AppColors.primary),
-                          const SizedBox(width: 4),
-                          Text('Duration', style: AppTextStyles.caption),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        record.durationLabel,
-                        style: AppTextStyles.titleSmall.copyWith(
-                          color: missed
-                              ? AppColors.textSecondary
-                              : AppColors.textPrimary,
-                        ),
-                      ),
+                      Text('Total duration', style: AppTextStyles.caption),
+                      const SizedBox(height: 1),
+                      Text(r.durationLabel,
+                          style: AppTextStyles.titleMedium
+                              .copyWith(fontWeight: FontWeight.w700)),
                     ],
                   ),
                 ),
-                Container(width: 1, height: 32, color: AppColors.border),
-                Expanded(
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.currency_rupee_rounded,
-                              size: 13,
-                              color: missed
-                                  ? AppColors.textSecondary
-                                  : AppColors.danger),
-                          const SizedBox(width: 4),
-                          Text('Deducted', style: AppTextStyles.caption),
-                        ],
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text('Deducted', style: AppTextStyles.caption),
+                    const SizedBox(height: 1),
+                    Text(
+                      r.totalCharged > 0
+                          ? '₹${r.totalCharged.toStringAsFixed(2)}'
+                          : '₹0',
+                      style: AppTextStyles.titleMedium.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: r.totalCharged > 0
+                            ? AppColors.danger
+                            : AppColors.textSecondary,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        record.chargeLabel,
-                        style: AppTextStyles.titleSmall.copyWith(
-                          color: missed
-                              ? AppColors.textSecondary
-                              : AppColors.danger,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ],
             ),
+
+            // ── How the time was paid ────────────────────────────────────
+            if (r.hasBreakdown &&
+                (r.freeSeconds > 0 ||
+                    r.minutesSeconds > 0 ||
+                    r.paidSeconds > 0)) ...[
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Column(
+                  children: [
+                    if (r.freeSeconds > 0)
+                      _PartRow(
+                        color: AppColors.info,
+                        label: 'Free time',
+                        value: HistoryRecord.fmtSeconds(r.freeSeconds),
+                      ),
+                    if (r.minutesSeconds > 0)
+                      _PartRow(
+                        color: AppColors.success,
+                        label: 'From Minutes',
+                        value: HistoryRecord.fmtSeconds(r.minutesSeconds),
+                      ),
+                    if (r.paidSeconds > 0)
+                      _PartRow(
+                        color: AppColors.danger,
+                        label: 'From wallet',
+                        value:
+                            '${HistoryRecord.fmtSeconds(r.paidSeconds)} · ₹${r.totalCharged.toStringAsFixed(2)}',
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+
+          // ── Bottom: rate + again ───────────────────────────────────────
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Text('₹${r.ratePerMinute.toStringAsFixed(0)}/min',
+                  style: AppTextStyles.caption
+                      .copyWith(fontWeight: FontWeight.w600)),
+              const Spacer(),
+              GestureDetector(
+                onTap: onAgain,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: accent,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                          r.isCall
+                              ? Icons.phone_rounded
+                              : Icons.chat_bubble_rounded,
+                          size: 14,
+                          color: Colors.white),
+                      const SizedBox(width: 6),
+                      Text(
+                        r.isCall ? 'Call again' : 'Chat again',
+                        style: const TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  String _fmtDate(DateTime d) {
+  static String _fmtDate(DateTime d) {
     const months = [
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
@@ -371,106 +419,89 @@ class _HistoryCard extends StatelessWidget {
     return '${d.day} ${months[d.month - 1]} ${d.year}';
   }
 
-  String _fmtTime(DateTime d) =>
+  static String _fmtTime(DateTime d) =>
       '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 }
 
-// ── Filter chip ──────────────────────────────────────────────────────────────
-class _FilterChip extends StatelessWidget {
+// ── One line of "how it was paid" ────────────────────────────────────────────
+class _PartRow extends StatelessWidget {
+  final Color color;
   final String label;
-  final IconData icon;
+  final String value;
+  const _PartRow(
+      {required this.color, required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: Text(label, style: AppTextStyles.bodySmall)),
+          Text(value,
+              style: AppTextStyles.bodySmall.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary)),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Filter pill: "All" as text, call / chat as icons only ────────────────────
+class _FilterPill extends StatelessWidget {
+  final String? label;
+  final IconData? icon;
+  final String? semantics;
   final bool selected;
   final VoidCallback onTap;
 
-  const _FilterChip({
-    required this.label,
-    required this.icon,
+  const _FilterPill({
+    this.label,
+    this.icon,
+    this.semantics,
     required this.selected,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? Colors.white : Colors.white.withOpacity(0.15),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: selected
-                ? Colors.white
-                : Colors.white.withOpacity(0.3),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon,
-                size: 14,
-                color: selected
-                    ? AppColors.primary
-                    : Colors.white.withOpacity(0.9)),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: selected ? AppColors.primary : Colors.white,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── Summary chip ─────────────────────────────────────────────────────────────
-class _SummaryChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool highlight;
-
-  const _SummaryChip({
-    required this.icon,
-    required this.label,
-    this.highlight = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: highlight
-            ? AppColors.primaryLight
-            : Colors.white.withOpacity(0.15),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon,
-              size: 13,
-              color: highlight
-                  ? AppColors.primary
-                  : Colors.white.withOpacity(0.9)),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'Poppins',
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: highlight ? AppColors.primary : Colors.white,
+    final fg = selected ? AppColors.primary : Colors.white;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: semantics ?? label,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          height: 36,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? Colors.white : Colors.white.withOpacity(0.15),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: selected ? Colors.white : Colors.white.withOpacity(0.3),
             ),
           ),
-        ],
+          child: icon != null
+              ? Icon(icon, size: 19, color: fg)
+              : Text(
+                  label ?? '',
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: fg,
+                  ),
+                ),
+        ),
       ),
     );
   }

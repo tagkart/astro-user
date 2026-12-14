@@ -16,6 +16,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/home_provider.dart';
 import '../../providers/call_provider.dart';
+import '../../providers/chat_action_provider.dart';
 import 'birth_details_sheet.dart';
 import 'review_dialog.dart';
 import '../home/home_screen.dart' show AdminAvatar;
@@ -65,11 +66,26 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     WidgetsBinding.instance.addObserver(this);
     ChatPresence.screenOpen = true;
     ChatPresence.appResumed = true;
-    Future.microtask(() {
+    Future.microtask(() async {
       if (ref.read(isAuthenticatedProvider)) {
-        ref.read(chatProvider.notifier).init();
+        await ref.read(chatProvider.notifier).init();
+        // Opened from History's "Call again" / "Chat again"
+        if (mounted) _runQuickAction();
       }
     });
+  }
+
+  /// History "Call again" / "Chat again": open the start sheet right away.
+  void _runQuickAction() {
+    final action = ref.read(chatQuickActionProvider);
+    if (action == null) return;
+    ref.read(chatQuickActionProvider.notifier).state = null;
+    final s = ref.read(chatProvider).session;
+    if (action == 'call') {
+      _onCallTap(s);
+    } else if (!s.isActive && !s.isWaiting) {
+      _showStartChatDialog(s);
+    }
   }
 
   @override

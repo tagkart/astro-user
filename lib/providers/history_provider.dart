@@ -37,6 +37,13 @@ class HistoryState {
   int get totalMinutes => records
       .where((r) => !r.isMissed)
       .fold(0, (sum, r) => sum + r.billedMinutes);
+
+  /// Total time of all sessions in seconds (exact when the server sends it).
+  int get totalSeconds => records.where((r) => !r.isMissed).fold(
+      0,
+      (sum, r) =>
+          sum +
+          (r.hasBreakdown ? r.durationSeconds : r.billedMinutes * 60));
 }
 
 // ── Notifier ──────────────────────────────────────────────────────────────────
