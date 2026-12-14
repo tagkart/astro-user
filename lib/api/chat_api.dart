@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import '../models/chat_session.dart';
 import '../models/message.dart';
+import '../core/chat_presence.dart';
 import 'api_client.dart';
 
 class ChatApi {
@@ -64,7 +65,11 @@ class ChatApi {
   Future<List<Message>> fetchMessages({int? lastId}) async {
     final res = await ApiClient.instance.get(
       '/messages.php',
-      queryParameters: lastId != null ? {'after_id': lastId} : null,
+      queryParameters: {
+        if (lastId != null) 'after_id': lastId,
+        // Chat on screen: the server sends no push for these messages
+        if (ChatPresence.viewing) 'viewing': 1,
+      },
     );
     // Server may return plain List OR { messages: [...] }
     final raw = res.data;

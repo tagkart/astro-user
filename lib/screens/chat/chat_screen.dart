@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../api/chat_api.dart';
 import '../../core/app_colors.dart';
+import '../../core/chat_presence.dart';
 import '../../core/app_text_styles.dart';
 import '../../core/ring_service.dart';
 import '../../models/chat_session.dart';
@@ -26,7 +27,8 @@ class ChatScreen extends ConsumerStatefulWidget {
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
 }
 
-class _ChatScreenState extends ConsumerState<ChatScreen> {
+class _ChatScreenState extends ConsumerState<ChatScreen>
+    with WidgetsBindingObserver {
   final _inputCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
   final _picker = ImagePicker();
@@ -60,6 +62,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    ChatPresence.screenOpen = true;
+    ChatPresence.appResumed = true;
     Future.microtask(() {
       if (ref.read(isAuthenticatedProvider)) {
         ref.read(chatProvider.notifier).init();
@@ -68,7 +73,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    ChatPresence.appResumed = state == AppLifecycleState.resumed;
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    ChatPresence.screenOpen = false;
     // Always stop ring when leaving chat screen
     RingService.instance.stop();
     _inputCtrl.dispose();

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../providers/auth_provider.dart';
 import '../providers/chat_provider.dart';
+import 'chat_presence.dart';
 import 'constants.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -146,8 +147,13 @@ class FcmService {
         try {
           ref.read(chatProvider.notifier).init();
         } catch (_) {}
+        // Reading the chat right now: no notification
+        if (ChatPresence.viewing) break;
+        // 1st and 2nd message: their own notification; from the 3rd on one
+        // notification is updated ('+3 new messages', '+4 ...')
+        final seq = int.tryParse(message.data['unread_count']?.toString() ?? '') ?? 1;
         _showNotification(
-          id:        10,
+          id:        seq <= 2 ? 1000 + seq : 1003,
           title:     title ?? 'New Message',
           body:      body  ?? 'Astro Bhushan sent you a message',
           channelId: _chatChannel.id,
@@ -231,6 +237,7 @@ class FcmService {
       // ── Astrologer availability changed ────────────────────────────────
       case 'availability_changed':
         final online = message.data['online'] == 'true';
+        if (!online) break; // no 'astrologer offline' notification
         _showNotification(
           id:        50,
           title:     title ?? (online ? '🟢 Astro Bhushan is Online' : '🔴 Astro Bhushan is Offline'),

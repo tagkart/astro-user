@@ -240,6 +240,14 @@ class _CallScreenState extends ConsumerState<CallScreen>
     switch (msg['type']) {
       case 'ready':
         _startEngine();
+      case 'connected':
+        // The WebView's WebRTC may switch the output when audio starts:
+        // put back the user's choice (earpiece unless they tapped Speaker)
+        for (final ms in const [300, 1500, 4000]) {
+          Future.delayed(Duration(milliseconds: ms), () {
+            if (mounted && _phase == CallPhase.active) NativeAudio.setSpeaker(_speaker);
+          });
+        }
       case 'remoteLeft':
         _finish('Call ended by the astrologer.');
       case 'error':
