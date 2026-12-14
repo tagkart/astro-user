@@ -1,3 +1,4 @@
+import '../core/minutes_format.dart';
 /// Astrologer availability + per-minute rates shown before starting chat/call.
 /// Fetched fresh every time the chat screen opens.
 class ChatSession {
@@ -108,14 +109,8 @@ class ChatSession {
   /// Minutes needed to start when the wallet is low, e.g. 5
   int get minMinutesToStart => (minMinutesSeconds / 60).ceil();
 
-  /// '' or '  \u00B7  Minutes: 5 min' (Minutes wallet, used before money)
-  String get freeMinSuffix {
-    if (freeSeconds <= 0) return '';
-    final m = freeSeconds ~/ 60;
-    final s = freeSeconds % 60;
-    final t = freeSeconds < 60 ? '$s sec' : (s == 0 ? '$m min' : '$m min $s sec');
-    return '  \u00B7  Minutes: $t';
-  }
+  /// '  \u00B7  Minutes: 5 min' (Minutes wallet, used before money). Always shown, also '0 min'.
+  String get freeMinSuffix => '  \u00B7  Minutes: ${minutesText(freeSeconds)}';
 
   String get chatRateLabel =>
       '₹${chatRatePerMinute.toStringAsFixed(0)}/min';

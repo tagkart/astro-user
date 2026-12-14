@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_colors.dart';
+import '../../core/minutes_format.dart';
 import '../../core/app_text_styles.dart';
 import '../../providers/wallet_provider.dart';
 
@@ -51,9 +52,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: Text(wallet.freeSeconds > 0
-                      ? 'Minutes (${wallet.freeLabel})'
-                      : 'Minutes'),
+                  label: Text('Minutes (${minutesText(wallet.freeSeconds)})'),
                   selected: _showMinutes,
                   onSelected: (_) => setState(() => _showMinutes = true),
                 ),

@@ -174,7 +174,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               const SizedBox(height: 8),
               Center(
                 child: Text(
-                  'User ID: ${user?.id ?? '-'}',
+                  'User ID: ${(user != null && user.userCode.isNotEmpty) ? user.userCode : '-'}',
                   style: AppTextStyles.bodySmall
                       .copyWith(fontWeight: FontWeight.w600),
                 ),

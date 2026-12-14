@@ -26,7 +26,7 @@ class WalletState {
     this.transactions = const [],
     this.minuteTransactions = const [],
     this.freeSeconds = 0,
-    this.freeLabel = '0 sec',
+    this.freeLabel = '0 min',
     this.isLoading = false,
     this.isRecharging = false,
     this.error,
@@ -94,7 +94,7 @@ class WalletNotifier extends StateNotifier<WalletState> {
         transactions: results[3] as List<Transaction>,
         minuteTransactions: results[4] as List<Transaction>,
         freeSeconds: (summary['free_seconds'] as num?)?.toInt() ?? 0,
-        freeLabel: summary['free_label']?.toString() ?? '0 sec',
+        freeLabel: summary['free_label']?.toString() ?? '0 min',
         isLoading: false,
       );
     } catch (e) {

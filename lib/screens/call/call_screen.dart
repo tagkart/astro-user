@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_colors.dart';
+import '../../core/constants.dart';
 import '../../providers/call_provider.dart';
 import '../../providers/home_provider.dart';
 import '../../widgets/call_host.dart';
+import '../home/home_screen.dart' show AdminAvatar;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Call screen: only the UI. The call itself (ringing, poll, billing, the ZEGO
@@ -103,9 +105,8 @@ class _CallScreenState extends ConsumerState<CallScreen>
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(callProvider);
-    final astrologer = ref.watch(homeProvider).astrologer;
-    final name =
-        astrologer.name.isNotEmpty ? astrologer.name : 'Astro Bhushan';
+    ref.watch(homeProvider); // rebuild when the astrologer photo arrives
+    const name = AppConstants.astrologerShortName;
 
     ref.listen<CallState>(callProvider, (prev, next) {
       if (prev?.phase != CallPhase.ended &&
@@ -151,7 +152,15 @@ class _CallScreenState extends ConsumerState<CallScreen>
           ),
         ],
       ),
-      child: ClipOval(child: _InitialAvatar(name: name, size: size)),
+      // The astrologer's photo (admin DP, or the one shipped with the app)
+      child: ClipOval(
+        child: AdminAvatar(
+          imageUrl: ref.read(homeProvider).astrologer.profileImageUrl,
+          size: size,
+          showOnlineDot: false,
+          fallbackLabel: 'A',
+        ),
+      ),
     );
     return pulse ? ScaleTransition(scale: _pulseAnim, child: circle) : circle;
   }
@@ -359,36 +368,6 @@ class _CallScreenState extends ConsumerState<CallScreen>
         ),
         const SizedBox(height: 40),
       ],
-    );
-  }
-}
-
-// ── Initial avatar (letter instead of photo) ──────────────────────────────────
-class _InitialAvatar extends StatelessWidget {
-  final String name;
-  final double size;
-  const _InitialAvatar({required this.name, required this.size});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = name.trim();
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: AppColors.primary.withOpacity(0.2),
-      ),
-      child: Text(
-        t.isEmpty ? 'A' : t.substring(0, 1).toUpperCase(),
-        style: TextStyle(
-          fontFamily: 'Poppins',
-          fontSize: size * 0.42,
-          fontWeight: FontWeight.w700,
-          color: Colors.white,
-        ),
-      ),
     );
   }
 }

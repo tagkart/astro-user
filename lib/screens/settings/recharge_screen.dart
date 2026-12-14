@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_colors.dart';
+import '../../core/minutes_format.dart';
 import '../../core/app_text_styles.dart';
 import '../../models/offer.dart';
 import '../../providers/wallet_provider.dart';
@@ -324,7 +325,7 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
                             color: Colors.white,
                           ),
                         ),
-                        if (state.freeSeconds > 0) ...[
+                        ...[
                           const SizedBox(height: 6),
                           Row(
                             children: [
@@ -332,7 +333,7 @@ class _RechargeScreenState extends ConsumerState<RechargeScreen> {
                                   size: 13, color: Colors.white),
                               const SizedBox(width: 4),
                               Text(
-                                'Minutes: ${state.freeLabel} (used first)',
+                                'Minutes: ${minutesText(state.freeSeconds)} (used first)',
                                 style: TextStyle(
                                   fontFamily: 'Poppins',
                                   fontSize: 10.5,

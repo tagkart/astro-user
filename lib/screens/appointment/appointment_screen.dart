@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/app_back.dart';
 import '../../core/app_colors.dart';
+import '../../core/minutes_format.dart';
 import '../../core/app_text_styles.dart';
 import '../../models/appointment.dart';
 import '../../providers/appointment_provider.dart';
@@ -1178,7 +1179,7 @@ class _StepPayState extends ConsumerState<_StepPay> {
                             fontWeight: FontWeight.w600)),
                   ]),
                   Text(
-                    'Balance: ₹${order.walletBalance.toStringAsFixed(2)}${ref.watch(walletProvider).freeSeconds > 0 ? '  ·  ${ref.watch(walletProvider).freeLabel}' : ''}',
+                    'Balance: ₹${order.walletBalance.toStringAsFixed(2)}  ·  ${minutesText(ref.watch(walletProvider).freeSeconds)}',
                     style: AppTextStyles.bodySmall.copyWith(
                         fontWeight: FontWeight.w700,
                         color: AppColors.primary),

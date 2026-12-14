@@ -1,4 +1,11 @@
 class AppConstants {
+  /// How the astrologer is named on chat / call screens and the call banner.
+  static const String astrologerShortName = 'Astro Bhushan Ji';
+
+  /// Astrologer photo shipped with the app. Used when the admin has not set a
+  /// profile photo. Put the image at assets/images/astrologer.jpg.
+  static const String astrologerAsset = 'assets/images/astrologer.jpg';
+
   AppConstants._();
 
   // ── API ───────────────────────────────────────────────────────────────────

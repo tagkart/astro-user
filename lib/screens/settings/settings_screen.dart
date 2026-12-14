@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/app_colors.dart';
+import '../../core/minutes_format.dart';
 import '../../core/app_text_styles.dart';
 import '../../models/page_content.dart';
 import '../../providers/auth_provider.dart';
@@ -212,7 +213,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ],
                     ),
                   ],
-                  if (wallet.freeSeconds > 0) ...[
+                  ...[
                     const SizedBox(height: 6),
                     Row(
                       children: [
@@ -220,7 +221,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             size: 13, color: Colors.white),
                         const SizedBox(width: 4),
                         Text(
-                          'Minutes: ${wallet.freeLabel}',
+                          'Minutes: ${minutesText(wallet.freeSeconds)}',
                           style: TextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 10.5,

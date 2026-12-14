@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../core/app_colors.dart';
+import '../core/constants.dart';
 import '../core/router.dart';
 import '../providers/auth_provider.dart';
 import '../providers/call_provider.dart';
 import '../providers/chat_provider.dart';
 import '../providers/home_provider.dart';
+import '../screens/home/home_screen.dart' show AdminAvatar;
 
 /// Opens the full-screen call screen (no-op if it is already open).
 void openCallScreen(WidgetRef ref) {
@@ -143,8 +145,7 @@ class ActiveCallBanner extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(callProvider);
     final astrologer = ref.watch(homeProvider).astrologer;
-    final name =
-        astrologer.name.isNotEmpty ? astrologer.name : 'Astro Bhushan';
+    const name = AppConstants.astrologerShortName;
     final active = s.phase == CallPhase.active;
 
     const white = TextStyle(
@@ -174,15 +175,11 @@ class ActiveCallBanner extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             child: Row(
               children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: active
-                        ? const Color(0xFF4CAF50)
-                        : const Color(0xFFFFC107),
-                    shape: BoxShape.circle,
-                  ),
+                AdminAvatar(
+                  imageUrl: astrologer.profileImageUrl,
+                  size: 32,
+                  showOnlineDot: false,
+                  fallbackLabel: 'A',
                 ),
                 const SizedBox(width: 8),
                 Expanded(

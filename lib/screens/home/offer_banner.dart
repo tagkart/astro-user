@@ -90,7 +90,9 @@ class _HomeOfferBannerState extends ConsumerState<HomeOfferBanner> {
       child: Column(
         children: [
           SizedBox(
-            height: 188,
+            // Compact: the card is as tall as its content (no empty gap inside);
+            // grows a little with a bigger phone font size.
+            height: 158 * MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.3),
             child: Listener(
               onPointerDown: (_) => _touching = true,
               onPointerUp: (_) {
@@ -169,7 +171,7 @@ class _OfferCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         onTap: () => _open(context),
         child: Ink(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             gradient: const LinearGradient(
@@ -187,6 +189,7 @@ class _OfferCard extends StatelessWidget {
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Row(
                 children: [
@@ -254,9 +257,23 @@ class _OfferCard extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 6),
+              // One line only: on a narrow phone the chips shrink, never wrap
+              // (a wrapped line would make the card taller than its box).
               if (chips.isNotEmpty)
-                Wrap(spacing: 6, runSpacing: 4, children: chips),
-              const Spacer(),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < chips.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 6),
+                        chips[i],
+                      ],
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(

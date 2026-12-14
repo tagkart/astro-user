@@ -15,6 +15,8 @@ import '../../models/message.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/home_provider.dart';
+import '../../core/constants.dart';
+import '../../core/minutes_format.dart';
 import '../../providers/call_provider.dart';
 import '../../providers/chat_action_provider.dart';
 import 'birth_details_sheet.dart';
@@ -438,9 +440,7 @@ class _ChatAppBar extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  astrologer.name.isNotEmpty
-                      ? astrologer.name
-                      : 'Astro Bhushan',
+                  AppConstants.astrologerShortName,
                   style: const TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 15,
@@ -1502,6 +1502,14 @@ class _StartCallSheet extends StatelessWidget {
               ),
             ]),
           ),
+          if (!session.canStart) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Insufficient balance. Minimum ₹${session.minBalanceToStart.toStringAsFixed(0)} or ${session.minMinutesToStart} min required.',
+              style: AppTextStyles.bodySmall
+                  .copyWith(color: AppColors.danger),
+            ),
+          ],
         ],
       ),
     );
@@ -1637,10 +1645,8 @@ class _BalanceStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mins = session.freeSeconds;
-    final minsText = mins < 60
-        ? '$mins sec'
-        : (mins % 60 == 0 ? '${mins ~/ 60} min' : '${mins ~/ 60} min ${mins % 60} sec');
+    // Minutes are always shown, also "0 min"
+    final minsText = minutesText(session.freeSeconds);
     return Container(
       color: AppColors.primaryLight,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
@@ -1658,7 +1664,7 @@ class _BalanceStrip extends StatelessWidget {
               color: AppColors.primary,
             ),
           ),
-          if (mins > 0) ...[
+          ...[
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
