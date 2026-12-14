@@ -11,6 +11,7 @@ class ChatSession {
   final double walletBalance;
   final double minBalanceToStart;
   final int freeSeconds; // Minutes wallet (seconds)
+  final int minMinutesSeconds; // minutes needed to start without wallet money
   final bool isActive;      // true = chat session already running
   final bool isWaiting;     // true = request sent, waiting for admin accept
   final double billedSeconds; // seconds billed so far in current session
@@ -27,6 +28,7 @@ class ChatSession {
     this.walletBalance = 0,
     this.minBalanceToStart = 0,
     this.freeSeconds = 0,
+    this.minMinutesSeconds = 300,
     this.isActive = false,
     this.isWaiting = false,
     this.billedSeconds = 0,
@@ -63,6 +65,9 @@ class ChatSession {
       walletBalance:           dbl('wallet_balance'),
       minBalanceToStart:       dbl('min_balance_to_start'),
       freeSeconds:             dbl('free_min_seconds').toInt(),
+      minMinutesSeconds: dbl('min_minutes_seconds') > 0
+          ? dbl('min_minutes_seconds').toInt()
+          : 300,
       isActive:                flag('is_active'),
       isWaiting:               flag('is_waiting'),
       billedSeconds:           dbl('billed_seconds'),
@@ -74,7 +79,11 @@ class ChatSession {
   bool get hasUrgentCall => urgentCallRatePerMinute > 0;
 
   /// Is balance enough to start?
-  bool get canStart => walletBalance >= minBalanceToStart || freeSeconds > 0;
+  bool get canStart =>
+      walletBalance >= minBalanceToStart || freeSeconds >= minMinutesSeconds;
+
+  /// Minutes needed to start when the wallet is low, e.g. 5
+  int get minMinutesToStart => (minMinutesSeconds / 60).ceil();
 
   /// '' or '  \u00B7  Minutes: 5 min' (Minutes wallet, used before money)
   String get freeMinSuffix {

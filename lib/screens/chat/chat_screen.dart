@@ -1313,7 +1313,7 @@ class _StartChatSheet extends StatelessWidget {
           if (!session.canStart) ...[
             const SizedBox(height: 8),
             Text(
-              'Insufficient balance. Minimum ₹${session.minBalanceToStart.toStringAsFixed(0)} required.',
+              'Insufficient balance. Minimum ₹${session.minBalanceToStart.toStringAsFixed(0)} or ${session.minMinutesToStart} min required.',
               style: AppTextStyles.bodySmall
                   .copyWith(color: AppColors.danger),
             ),

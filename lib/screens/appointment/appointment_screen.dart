@@ -7,6 +7,7 @@ import '../../core/app_text_styles.dart';
 import '../../models/appointment.dart';
 import '../../providers/appointment_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/wallet_provider.dart';
 import '../payment/payment_webview_screen.dart';
 
 class AppointmentScreen extends ConsumerStatefulWidget {
@@ -1033,6 +1034,15 @@ class _StepPay extends ConsumerStatefulWidget {
 class _StepPayState extends ConsumerState<_StepPay> {
   bool _paying = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // Minutes balance is shown next to the wallet amount
+    Future.microtask(() {
+      if (mounted) ref.read(walletProvider.notifier).fetch();
+    });
+  }
+
   /// Razorpay (UPI / Card / Net Banking) inside the app — no external
   /// browser. The server verifies the payment and confirms the booking;
   /// then we check the booking and go to Step 5.
@@ -1136,7 +1146,7 @@ class _StepPayState extends ConsumerState<_StepPay> {
                             fontWeight: FontWeight.w600)),
                   ]),
                   Text(
-                    'Balance: ₹${order.walletBalance.toStringAsFixed(2)}',
+                    'Balance: ₹${order.walletBalance.toStringAsFixed(2)}${ref.watch(walletProvider).freeSeconds > 0 ? '  ·  ${ref.watch(walletProvider).freeLabel}' : ''}',
                     style: AppTextStyles.bodySmall.copyWith(
                         fontWeight: FontWeight.w700,
                         color: AppColors.primary),
