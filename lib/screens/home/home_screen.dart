@@ -49,14 +49,27 @@ class HomeScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 12),
-                  // Same image slider as the website home page
+                  // ── Meet Your Astrologer (top, was lower) ─────────────────────
+                  _SectionHeader(title: 'Meet Your Astrologer'),
+                  const SizedBox(height: 10),
+                  _MeetAstrologer(astrologer: astrologer),
+                  const SizedBox(height: 14),
+                  // ── Chat | Audio Call ─────────────────────────────────────────
+                  _ChatCallButtons(
+                    astrologer: astrologer,
+                    onTap: () => context.go(loggedIn ? '/chat' : '/login'),
+                  ),
+                  const SizedBox(height: 10),
+                  _AppointmentButton(onTap: () => context.go('/appointment')),
+                  const SizedBox(height: 20),
+                  // ── Image slider (now below Meet Your Astrologer) ─────────────
                   if (astrologer.heroSlides.isNotEmpty) ...[
                     HeroSlider(images: astrologer.heroSlides),
                     const SizedBox(height: 10),
                     _NameUnderSlider(astrologer: astrologer),
                     const SizedBox(height: 12),
                   ],
-                  // New user offer (hidden once the Minutes are in the wallet)
+                  // ── New user offer ────────────────────────────────────────────
                   if (astrologer.hasFirstCallOffer) ...[
                     FirstCallOfferBanner(
                       label: astrologer.firstCallFreeLabel.isNotEmpty
@@ -68,21 +81,10 @@ class HomeScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 10),
                   ],
-                  // Coupon offers (admin-set): one scrolling card per coupon
+                  // ── Coupon offers ─────────────────────────────────────────────
                   const HomeOfferBanner(),
-                  const SizedBox(height: 6),
-                  _SectionHeader(title: 'Meet Your Astrologer'),
-                  const SizedBox(height: 10),
-                  _MeetAstrologer(astrologer: astrologer),
-                  const SizedBox(height: 14),
-                  // Chat | Audio Call, with the live price: opens the Chat screen
-                  _ChatCallButtons(
-                    astrologer: astrologer,
-                    onTap: () => context.go(loggedIn ? '/chat' : '/login'),
-                  ),
-                  const SizedBox(height: 10),
-                  _AppointmentButton(onTap: () => context.go('/appointment')),
-                  const SizedBox(height: 20),                  _SectionHeader(
+                  const SizedBox(height: 20),
+                  _SectionHeader(
                     title: 'What Clients Say',
                     trailing: Row(children: [
                       const Icon(Icons.star_rounded,
@@ -639,6 +641,20 @@ class _ReviewsListState extends State<_ReviewsList> {
   }
 }
 
+// ── Date helper (top-level) ──────────────────────────────────────────────────
+String _fmtReviewDate(String raw) {
+  const months = ['Jan','Feb','Mar','Apr','May','Jun',
+                   'Jul','Aug','Sep','Oct','Nov','Dec'];
+  try {
+    final d = DateTime.tryParse(raw.trim());
+    if (d == null) return raw;
+    return '${d.day} ${months[d.month - 1]} ${d.year}';
+  } catch (_) {
+    return raw;
+  }
+}
+
+// ── Review card ───────────────────────────────────────────────────────────────
 class _ReviewCard extends StatelessWidget {
   final Review review;
   const _ReviewCard({required this.review});
@@ -737,6 +753,17 @@ class _ReviewCard extends StatelessWidget {
                           color: AppColors.textSecondary,
                         ),
                       ),
+                    // Review date (e.g. 14 Dec 2026)
+                    if (review.createdAt != null &&
+                        review.createdAt!.isNotEmpty)
+                      Text(
+                        _fmtReviewDate(review.createdAt!),
+                        style: const TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 10,
+                          color: AppColors.textHint,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -747,7 +774,7 @@ class _ReviewCard extends StatelessWidget {
     );
   }
 }
-// ── New user offer banner ─────────────────────────────────────────────────────
+
 /// "🎁 NEW USER OFFER · Your First Call is 5 min FREE" — gold card with a
 /// moving shine. Minutes come from the admin setting (server), and the server
 /// hides the offer for users who already had a call.
