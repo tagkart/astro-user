@@ -49,12 +49,12 @@ class HomeScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 12),
-                  // ── Meet Your Astrologer (top, was lower) ─────────────────────
+                  // 1. Meet Your Astrologer ─────────────────────────────────────
                   _SectionHeader(title: 'Meet Your Astrologer'),
                   const SizedBox(height: 10),
                   _MeetAstrologer(astrologer: astrologer),
                   const SizedBox(height: 14),
-                  // ── Chat | Audio Call ─────────────────────────────────────────
+                  // 2. Chat | Audio Call + Book Appointment ─────────────────────
                   _ChatCallButtons(
                     astrologer: astrologer,
                     onTap: () => context.go(loggedIn ? '/chat' : '/login'),
@@ -62,14 +62,7 @@ class HomeScreen extends ConsumerWidget {
                   const SizedBox(height: 10),
                   _AppointmentButton(onTap: () => context.go('/appointment')),
                   const SizedBox(height: 20),
-                  // ── Image slider (now below Meet Your Astrologer) ─────────────
-                  if (astrologer.heroSlides.isNotEmpty) ...[
-                    HeroSlider(images: astrologer.heroSlides),
-                    const SizedBox(height: 10),
-                    _NameUnderSlider(astrologer: astrologer),
-                    const SizedBox(height: 12),
-                  ],
-                  // ── New user offer ────────────────────────────────────────────
+                  // 3. New user offer ───────────────────────────────────────────
                   if (astrologer.hasFirstCallOffer) ...[
                     FirstCallOfferBanner(
                       label: astrologer.firstCallFreeLabel.isNotEmpty
@@ -81,9 +74,17 @@ class HomeScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 10),
                   ],
-                  // ── Coupon offers ─────────────────────────────────────────────
+                  // 4. Coupon offers ────────────────────────────────────────────
                   const HomeOfferBanner(),
                   const SizedBox(height: 20),
+                  // 5. Image slider + naam/experience ──────────────────────────
+                  if (astrologer.heroSlides.isNotEmpty) ...[
+                    HeroSlider(images: astrologer.heroSlides),
+                    const SizedBox(height: 10),
+                    _NameUnderSlider(astrologer: astrologer),
+                    const SizedBox(height: 20),
+                  ],
+                  // 6. What Clients Say ─────────────────────────────────────────
                   _SectionHeader(
                     title: 'What Clients Say',
                     trailing: Row(children: [
