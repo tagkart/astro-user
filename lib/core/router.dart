@@ -19,6 +19,7 @@ import '../screens/settings/change_password_screen.dart';
 import '../screens/settings/recharge_screen.dart';
 import '../screens/settings/transactions_screen.dart';
 import '../screens/call/call_screen.dart';
+import '../screens/home/astrologer_profile_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authProvider);
@@ -121,6 +122,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/call',
         // UI only: the call itself runs in callProvider (started from Chat)
         builder: (_, __) => const CallScreen(),
+      ),
+      // ── Astrologer profile detail screen ────────────────────────────
+      GoRoute(
+        path: '/astrologer-profile',
+        builder: (_, __) => const AstrologerProfileScreen(),
       ),
     ],
 

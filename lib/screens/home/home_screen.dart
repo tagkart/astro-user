@@ -359,7 +359,9 @@ class _MeetAstrologer extends StatelessWidget {
   Widget build(BuildContext context) {
     final name =
         astrologer.name.isNotEmpty ? astrologer.name : 'Astro Bhushan';
-    return Container(
+    return GestureDetector(
+      onTap: () => context.push('/astrologer-profile'),
+      child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -462,6 +464,7 @@ class _MeetAstrologer extends StatelessWidget {
           ),
         ],
       ),
+    ), // GestureDetector
     );
   }
 

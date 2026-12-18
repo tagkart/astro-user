@@ -1,4 +1,5 @@
 import '../models/astrologer.dart';
+import '../models/astrologer_profile.dart';
 import '../models/review.dart';
 import 'api_client.dart';
 
@@ -12,6 +13,13 @@ class HomeApi {
     final data = res.data as Map<String, dynamic>;
     // API wraps in { ok:true, ...fields } — strip ok key
     return AstrologerInfo.fromJson(data);
+  }
+
+  /// Fetch full astrologer detail profile — /api/user/astrologer_profile.php
+  Future<AstrologerProfile> fetchProfile() async {
+    final res = await ApiClient.instance.get('/astrologer_profile.php');
+    final data = res.data as Map<String, dynamic>;
+    return AstrologerProfile.fromJson(data);
   }
 
   /// Fetch approved reviews — /api/user/reviews.php
