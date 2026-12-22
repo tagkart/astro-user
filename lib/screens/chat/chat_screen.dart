@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart' as urlLaunch;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -17,6 +18,7 @@ import '../../providers/chat_provider.dart';
 import '../../providers/home_provider.dart';
 import '../../core/constants.dart';
 import '../../core/minutes_format.dart';
+import '../../widgets/blue_tick.dart';
 import '../../providers/call_provider.dart';
 import '../../providers/chat_action_provider.dart';
 import 'birth_details_sheet.dart';
@@ -439,14 +441,16 @@ class _ChatAppBar extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  AppConstants.astrologerShortName,
+                VerifiedName(
+                  name: AppConstants.astrologerShortName,
                   style: const TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                     color: Colors.white,
                   ),
+                  show: ref.read(homeProvider).astrologer.isVerified,
+                  tickSize: 15,
                 ),
                 Row(
                   children: [
@@ -1029,23 +1033,37 @@ class _MessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     // System messages are always centered
     if (message.isSystem) {
+      final hasRec = message.type == 'call' &&
+          message.recordingUrl != null &&
+          message.recordingExpiresIn > 0;
       return Center(
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          decoration: BoxDecoration(
-            color: Colors.black.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            message.text,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontFamily: 'Poppins',
-              fontSize: 11,
-              color: Color(0xFF555555),
-              fontStyle: FontStyle.italic,
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  message.text,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 11,
+                    color: Color(0xFF555555),
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ),
+              if (hasRec) ...[
+                const SizedBox(height: 6),
+                _RecordingPlayer(message: message),
+              ],
+            ],
           ),
         ),
       );
@@ -1725,6 +1743,101 @@ class _BalanceStrip extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ── Call Recording Player ─────────────────────────────────────────────────────
+/// Shows a simple audio player tile below the "Audio call ended" system line.
+/// Tapping the play button opens the recording URL in the system browser.
+/// (Full in-app audio player requires the just_audio package — a future upgrade.)
+class _RecordingPlayer extends StatelessWidget {
+  final Message message;
+  const _RecordingPlayer({required this.message});
+
+  String _fmtDur(int s) {
+    if (s <= 0) return '';
+    return '${(s ~/ 60).toString().padLeft(2, '0')}:${(s % 60).toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dur = _fmtDur(message.recordingDuration);
+    final exp = message.recordingExpiresIn;
+
+    return GestureDetector(
+      onTap: () async {
+        final url = Uri.tryParse(message.recordingUrl ?? '');
+        if (url != null && await urlLaunch.canLaunchUrl(url)) {
+          await urlLaunch.launchUrl(url,
+              mode: urlLaunch.LaunchMode.externalApplication);
+        }
+      },
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 32),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.primaryLight,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.play_arrow_rounded,
+                  color: Colors.white, size: 22),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.mic_rounded,
+                          size: 13, color: AppColors.primary),
+                      const SizedBox(width: 4),
+                      const Text('Call Recording',
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primary,
+                          )),
+                      if (dur.isNotEmpty) ...[
+                        const SizedBox(width: 6),
+                        Text(dur,
+                            style: const TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 11,
+                              color: AppColors.textSecondary,
+                            )),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Tap to play · available $exp more day${exp == 1 ? '' : 's'}',
+                    style: const TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 10.5,
+                      color: AppColors.textHint,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.open_in_new_rounded,
+                size: 16, color: AppColors.textSecondary),
+          ],
+        ),
       ),
     );
   }

@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../api/home_api.dart';
 import '../../core/app_colors.dart';
+import '../../widgets/blue_tick.dart';
 import '../../core/app_text_styles.dart';
 import '../../core/constants.dart';
 import '../../models/astrologer_profile.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/home_provider.dart';
 
 // ── Colors matching the design (screenshots) ─────────────────────────────────
 const _navy = Color(0xFF1A1A2E);     // dark hero card
@@ -35,6 +37,8 @@ class AstrologerProfileScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F3EE),
+      // ── Sticky bottom bar: Chat + Call ───────────────────────────────────
+      bottomNavigationBar: async.whenData((p) => _StickyBar(profile: p)).valueOrNull,
       body: async.when(
         loading: () => const Center(
             child: CircularProgressIndicator(color: AppColors.primary)),
@@ -238,7 +242,7 @@ class _ProfileBody extends ConsumerWidget {
                 ),
               ),
 
-              // Footer links
+              // Footer links — sticky bar handles the actual action
               const SizedBox(height: 20),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -334,15 +338,10 @@ class _HeroCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           // Name
-          Text(
-            p.name,
-            style: const TextStyle(
-              fontFamily: 'Poppins',
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: _gold,
-            ),
-          ),
+          Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
+            Text(p.name, style: const TextStyle(fontFamily: 'Poppins', fontSize: 22, fontWeight: FontWeight.w800, color: _gold)),
+            if(p.isVerified)...[const SizedBox(width: 6), const BlueTick(size: 20)],
+          ]),
           if (p.fullName.isNotEmpty) ...[
             const SizedBox(height: 2),
             Text(p.fullName,
@@ -789,54 +788,8 @@ class _ConsultationCard extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 10),
           ],
-          // Start Consultation button
-          if (p.callEnabled)
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () =>
-                    context.go(loggedIn ? '/chat' : '/login'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _green,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30)),
-                  elevation: 0,
-                  textStyle: const TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                child: const Text('Start Consultation'),
-              ),
-            ),
-          if (p.chatEnabled) ...[
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: () =>
-                    context.go(loggedIn ? '/chat' : '/login'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF1A1A2E),
-                  side: const BorderSide(color: Color(0xFFCCCCCC)),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30)),
-                  textStyle: const TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                child: const Text('Start Chat'),
-              ),
-            ),
-          ],
+          // Note: Chat / Call action buttons are in the sticky bottom bar
         ],
       );
 }
@@ -992,4 +945,172 @@ class _Photo extends StatelessWidget {
         child: const Icon(Icons.person_rounded,
             size: 44, color: AppColors.primary),
       );
+}
+
+// ── Sticky bottom bar: Chat + Call ───────────────────────────────────────────
+/// Same look as the Chat screen's Start Chat / Start Call bar.
+/// Tapping either button:
+///   - Logged out  → /login
+///   - Logged in   → /chat  (the Chat screen handles the start-call sheet)
+class _StickyBar extends ConsumerWidget {
+  final AstrologerProfile profile;
+  const _StickyBar({required this.profile});
+
+  static const _orange = Color(0xFFF57C00);
+
+  void _go(BuildContext context, bool loggedIn) {
+    context.go(loggedIn ? '/chat' : '/login');
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final loggedIn = ref.watch(isAuthenticatedProvider);
+    final astrologer = ref.watch(homeProvider).astrologer;
+    final online = astrologer.isOnline;
+    final p = profile;
+
+    // Chat rate: show urgent rate when offline
+    final chatRateStr = online
+        ? '₹${p.chatRate.toStringAsFixed(0)}/min'
+        : '₹${p.chatRate.toStringAsFixed(0)}/min';
+    final callRateStr = '₹${p.callRate.toStringAsFixed(0)}/min';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.cardBg,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.10),
+            blurRadius: 12,
+            offset: const Offset(0, -3),
+          ),
+        ],
+      ),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        10,
+        16,
+        16 + MediaQuery.of(context).padding.bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Online / offline status strip
+          if (!online) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: const BoxDecoration(
+                      color: AppColors.danger, shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 6),
+                const Text(
+                  'Astro Bhushan Ji is offline · urgent rates apply',
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.danger,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
+          // Chat | Call buttons
+          Row(
+            children: [
+              if (p.chatEnabled) ...[
+                Expanded(child: _StickyBtn(
+                  icon: Icons.chat_bubble_rounded,
+                  label: 'Chat',
+                  rate: chatRateStr,
+                  color: _orange,
+                  faded: !online,
+                  onTap: () => _go(context, loggedIn),
+                )),
+                if (p.callEnabled) const SizedBox(width: 10),
+              ],
+              if (p.callEnabled)
+                Expanded(child: _StickyBtn(
+                  icon: Icons.phone_in_talk_rounded,
+                  label: 'Call',
+                  rate: callRateStr,
+                  color: AppColors.success,
+                  faded: !online,
+                  onTap: () => _go(context, loggedIn),
+                )),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StickyBtn extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String rate;
+  final Color color;
+  final bool faded;
+  final VoidCallback onTap;
+
+  const _StickyBtn({
+    required this.icon,
+    required this.label,
+    required this.rate,
+    required this.color,
+    required this.faded,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = faded ? color.withOpacity(0.45) : color;
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: Colors.white, size: 20),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        )),
+                    Text(rate,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 10.5,
+                          color: Colors.white.withOpacity(0.88),
+                        )),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

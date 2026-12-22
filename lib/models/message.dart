@@ -6,6 +6,9 @@ class Message {
   final String? type;          // text | image | file | call
   final String? fileUrl;
   final String? fileName; // original name of a shared file / PDF
+  final String? recordingUrl;    // R2 audio URL for voice calls
+  final int recordingDuration;   // seconds
+  final int recordingExpiresIn;  // days remaining (0 = expired/unavailable)
   final bool isRead;           // user's message read by the astrologer
 
   const Message({
@@ -16,6 +19,9 @@ class Message {
     this.type = 'text',
     this.fileUrl,
     this.fileName,
+    this.recordingUrl,
+    this.recordingDuration = 0,
+    this.recordingExpiresIn = 0,
     this.isRead = false,
   });
 
@@ -50,6 +56,9 @@ class Message {
         type: json['type']?.toString(),
         fileUrl: _absUrl(json['file_url']?.toString()),
         fileName: json['attachment_name']?.toString(),
+        recordingUrl: _absUrl(json['recording_url']?.toString()),
+        recordingDuration: (json['recording_duration'] as num?)?.toInt() ?? 0,
+        recordingExpiresIn: (json['recording_expires'] as num?)?.toInt() ?? 0,
         isRead: _flag(json['is_read']),
       );
 }
