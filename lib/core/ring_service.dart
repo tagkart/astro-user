@@ -2,7 +2,8 @@ import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'native_audio.dart';
 
-/// Plays assets/ring.mp3 and auto-stops after 60 seconds (same as website).
+/// Plays a soft ringback tone (assets/ringback.wav) in the earpiece and auto-stops
+/// after 60 seconds. Used for the outgoing call ring and the chat-request ring.
 ///
 /// The ring is routed to the EARPIECE (like a real phone ring), never the
 /// loudspeaker: the native side puts Android in communication mode with the
@@ -36,7 +37,9 @@ class RingService {
       // Earpiece routing first, then start the tone.
       await NativeAudio.startRingAudio();
       await _player.setReleaseMode(ReleaseMode.loop);
-      await _player.play(AssetSource('ring.mp3'), ctx: _earpieceCtx);
+      // Soft phone-style ringback tone (not the loud ring.mp3), earpiece only
+      await _player.setVolume(0.8);
+      await _player.play(AssetSource('ringback.wav'), ctx: _earpieceCtx);
     } catch (_) {}
 
     _stopTimer?.cancel();

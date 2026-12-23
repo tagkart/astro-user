@@ -20,6 +20,12 @@ const _cardBg = Color(0xFFF8F6F0);  // warm off-white card
 const _border = Color(0xFFE8E4D8);  // subtle warm border
 const _green = Color(0xFF198754);    // "Available" badge / Consult Now
 
+const _lightStatusBar = SystemUiOverlayStyle(
+  statusBarColor: Color(0xFF1A1A2E),
+  statusBarIconBrightness: Brightness.light, // Android
+  statusBarBrightness: Brightness.dark, // iOS
+);
+
 // ── Provider ─────────────────────────────────────────────────────────────────
 final _profileProvider = FutureProvider.autoDispose<AstrologerProfile>(
   (_) => HomeApi.instance.fetchProfile(),
@@ -30,13 +36,12 @@ class AstrologerProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-    ));
     final async = ref.watch(_profileProvider);
 
-    return Scaffold(
+    // Light status-bar icons (network / wifi / battery) on the navy hero.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: _lightStatusBar,
+      child: Scaffold(
       backgroundColor: const Color(0xFFF5F3EE),
       // ── Sticky bottom bar: Chat + Call ───────────────────────────────────
       bottomNavigationBar: async.whenData((p) => _StickyBar(profile: p)).valueOrNull,
@@ -45,6 +50,7 @@ class AstrologerProfileScreen extends ConsumerWidget {
             child: CircularProgressIndicator(color: AppColors.primary)),
         error: (e, _) => Center(child: Text('Could not load profile: $e')),
         data: (p) => _ProfileBody(profile: p),
+      ),
       ),
     );
   }
@@ -60,11 +66,15 @@ class _ProfileBody extends ConsumerWidget {
     final loggedIn = ref.watch(isAuthenticatedProvider);
     final p = profile;
 
-    return CustomScrollView(
+    // A fixed navy strip under the status bar: its icons stay readable while the
+    // page scrolls underneath (cream sections would hide light icons).
+    return Stack(children: [
+    CustomScrollView(
       slivers: [
         // ── Transparent app bar over the navy hero card ──────────────────
         SliverAppBar(
           backgroundColor: Colors.transparent,
+          systemOverlayStyle: _lightStatusBar,
           elevation: 0,
           pinned: false,
           floating: true,
@@ -73,7 +83,7 @@ class _ProfileBody extends ConsumerWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: Colors.black38,
+                color: AppColors.primary, // red back button
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(Icons.arrow_back_rounded,
@@ -241,42 +251,22 @@ class _ProfileBody extends ConsumerWidget {
                 ),
               ),
 
-              // Footer links — sticky bar handles the actual action
-              const SizedBox(height: 20),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _footerLink(context, '© Astro Bhushan', null),
-                    const _Dot(),
-                    _footerLink(context, 'Privacy Policy', '/privacy'),
-                    const _Dot(),
-                    _footerLink(context, 'Terms & Conditions', '/terms'),
-                  ],
-                ),
-              ),
               const SizedBox(height: 32),
             ],
           ),
         ),
       ],
-    );
+    ),
+    Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      height: MediaQuery.paddingOf(context).top,
+      child: const ColoredBox(color: Color(0xFF1A1A2E)),
+    ),
+    ]);
   }
 
-  Widget _footerLink(BuildContext context, String label, String? route) {
-    return GestureDetector(
-      onTap: route != null ? () => context.push(route) : null,
-      child: Text(
-        label,
-        style: const TextStyle(
-          fontFamily: 'Poppins',
-          fontSize: 11,
-          color: Color(0xFF888888),
-        ),
-      ),
-    );
-  }
 }
 
 // ── Hero card ─────────────────────────────────────────────────────────────────
@@ -651,6 +641,7 @@ class _CardList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: items.asMap().entries.map((e) {
           final i = e.key;
           final s = e.value;
@@ -695,6 +686,7 @@ class _ConsultationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Audio Call row
           if (p.callEnabled) ...[
@@ -800,6 +792,7 @@ class _WhyList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: items
             .map((s) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -842,6 +835,7 @@ class _FaqListState extends State<_FaqList> {
 
   @override
   Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: widget.items.asMap().entries.map((e) {
           final i = e.key;
           final item = e.value;
@@ -900,15 +894,7 @@ class _FaqListState extends State<_FaqList> {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-class _Dot extends StatelessWidget {
-  const _Dot();
-  @override
-  Widget build(BuildContext context) => const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 6),
-        child: Text('•',
-            style: TextStyle(fontSize: 11, color: Color(0xFF888888))),
-      );
-}
+
 
 class _Photo extends StatelessWidget {
   final String? url;

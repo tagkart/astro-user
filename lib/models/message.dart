@@ -9,6 +9,7 @@ class Message {
   final String? recordingUrl;    // R2 audio URL for voice calls
   final int recordingDuration;   // seconds
   final int recordingExpiresIn;  // days remaining (0 = expired/unavailable)
+  final String recordingTime;    // when the call was recorded, e.g. "24 Dec, 02:41 AM – 02:42 AM"
   final bool isRead;           // user's message read by the astrologer
 
   const Message({
@@ -22,6 +23,7 @@ class Message {
     this.recordingUrl,
     this.recordingDuration = 0,
     this.recordingExpiresIn = 0,
+    this.recordingTime = '',
     this.isRead = false,
   });
 
@@ -59,6 +61,7 @@ class Message {
         recordingUrl: _absUrl(json['recording_url']?.toString()),
         recordingDuration: (json['recording_duration'] as num?)?.toInt() ?? 0,
         recordingExpiresIn: (json['recording_expires'] as num?)?.toInt() ?? 0,
+        recordingTime: json['recording_time']?.toString() ?? '',
         isRead: _flag(json['is_read']),
       );
 }

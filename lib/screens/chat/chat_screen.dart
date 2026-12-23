@@ -1908,6 +1908,19 @@ class _RecordingPlayerState extends State<_RecordingPlayer> {
                   ),
                 ),
                 const SizedBox(height: 3),
+                if (widget.message.recordingTime.isNotEmpty && _error == null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Text(
+                      widget.message.recordingTime,
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
                 Text(
                   _error ??
                       'Available for $exp more day${exp == 1 ? '' : 's'}',
