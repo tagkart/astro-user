@@ -51,6 +51,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/home',
             builder: (_, __) => const HomeScreen(),
           ),
+          // Astrologer profile: inside the shell so the bottom nav bar stays
+          // visible and the Chat / Call bar sits right above it.
+          GoRoute(
+            path: '/astrologer-profile',
+            builder: (_, __) => const AstrologerProfileScreen(),
+          ),
           GoRoute(
             path: '/appointment',
             builder: (_, __) => const AppointmentScreen(),
@@ -122,11 +128,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/call',
         // UI only: the call itself runs in callProvider (started from Chat)
         builder: (_, __) => const CallScreen(),
-      ),
-      // ── Astrologer profile detail screen ────────────────────────────
-      GoRoute(
-        path: '/astrologer-profile',
-        builder: (_, __) => const AstrologerProfileScreen(),
       ),
     ],
 

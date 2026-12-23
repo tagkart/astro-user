@@ -12,6 +12,17 @@ class NativeAudio {
     try { await _ch.invokeMethod('startCall'); } catch (_) {}
   }
 
+  /// Outgoing-call ring: same earpiece routing as a call, no foreground service.
+  static Future<void> startRingAudio() async {
+    try { await _ch.invokeMethod('ringAudio'); } catch (_) {}
+  }
+
+  /// Ring finished (answered / declined / timed out): restore normal audio
+  /// unless a live call has already taken over the route.
+  static Future<void> stopRingAudio() async {
+    try { await _ch.invokeMethod('stopRingAudio'); } catch (_) {}
+  }
+
   static Future<void> setSpeaker(bool on) async {
     try { await _ch.invokeMethod('setSpeaker', {'on': on}); } catch (_) {}
   }

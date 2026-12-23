@@ -1,7 +1,8 @@
+import 'dart:async';
 import 'dart:io';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart' as urlLaunch;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -1749,95 +1750,179 @@ class _BalanceStrip extends StatelessWidget {
 }
 
 // ── Call Recording Player ─────────────────────────────────────────────────────
-/// Shows a simple audio player tile below the "Audio call ended" system line.
-/// Tapping the play button opens the recording URL in the system browser.
-/// (Full in-app audio player requires the just_audio package — a future upgrade.)
-class _RecordingPlayer extends StatelessWidget {
+/// In-app, stream-only player under the "Audio call ended" line. The URL is a
+/// signed, expiring link from the server; the file is never offered for
+/// download or opened in an external browser.
+class _RecordingPlayer extends StatefulWidget {
   final Message message;
   const _RecordingPlayer({required this.message});
 
-  String _fmtDur(int s) {
-    if (s <= 0) return '';
-    return '${(s ~/ 60).toString().padLeft(2, '0')}:${(s % 60).toString().padLeft(2, '0')}';
+  @override
+  State<_RecordingPlayer> createState() => _RecordingPlayerState();
+}
+
+class _RecordingPlayerState extends State<_RecordingPlayer> {
+  final AudioPlayer _player = AudioPlayer();
+  PlayerState _state = PlayerState.stopped;
+  Duration _pos = Duration.zero;
+  Duration _total = Duration.zero;
+  bool _loading = false;
+  String? _error;
+  final List<StreamSubscription> _subs = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _total = Duration(seconds: widget.message.recordingDuration);
+    _subs.add(_player.onPlayerStateChanged.listen((s) {
+      if (mounted) setState(() => _state = s);
+    }));
+    _subs.add(_player.onPositionChanged.listen((p) {
+      if (mounted) setState(() => _pos = p);
+    }));
+    _subs.add(_player.onDurationChanged.listen((d) {
+      if (mounted && d.inMilliseconds > 0) setState(() => _total = d);
+    }));
+    _subs.add(_player.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _pos = Duration.zero);
+    }));
+  }
+
+  @override
+  void dispose() {
+    for (final s in _subs) {
+      s.cancel();
+    }
+    _player.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggle() async {
+    if (_state == PlayerState.playing) {
+      await _player.pause();
+      return;
+    }
+    final url = widget.message.recordingUrl;
+    if (url == null || url.isEmpty) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      if (_state == PlayerState.paused) {
+        await _player.resume();
+      } else {
+        await _player.play(UrlSource(url));
+      }
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not play. Try again.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  String _fmt(Duration d) {
+    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '$m:$s';
   }
 
   @override
   Widget build(BuildContext context) {
-    final dur = _fmtDur(message.recordingDuration);
-    final exp = message.recordingExpiresIn;
+    final exp = widget.message.recordingExpiresIn;
+    final playing = _state == PlayerState.playing;
+    final progress = (_total.inMilliseconds > 0)
+        ? (_pos.inMilliseconds / _total.inMilliseconds).clamp(0.0, 1.0)
+        : 0.0;
 
-    return GestureDetector(
-      onTap: () async {
-        final url = Uri.tryParse(message.recordingUrl ?? '');
-        if (url != null && await urlLaunch.canLaunchUrl(url)) {
-          await urlLaunch.launchUrl(url,
-              mode: urlLaunch.LaunchMode.externalApplication);
-        }
-      },
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 32),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: AppColors.primaryLight,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.primary.withOpacity(0.2)),
-        ),
-        child: Row(
-          children: [
-            Container(
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 32),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.primaryLight,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+      ),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: _loading ? null : _toggle,
+            child: Container(
               width: 36,
               height: 36,
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 color: AppColors.primary,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.play_arrow_rounded,
-                  color: Colors.white, size: 22),
+              child: _loading
+                  ? const Padding(
+                      padding: EdgeInsets.all(9),
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white),
+                    )
+                  : Icon(
+                      playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                      color: Colors.white,
+                      size: 22),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.mic_rounded,
-                          size: 13, color: AppColors.primary),
-                      const SizedBox(width: 4),
-                      const Text('Call Recording',
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.primary,
-                          )),
-                      if (dur.isNotEmpty) ...[
-                        const SizedBox(width: 6),
-                        Text(dur,
-                            style: const TextStyle(
-                              fontFamily: 'Poppins',
-                              fontSize: 11,
-                              color: AppColors.textSecondary,
-                            )),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Tap to play · available $exp more day${exp == 1 ? '' : 's'}',
-                    style: const TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 10.5,
-                      color: AppColors.textHint,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.mic_rounded,
+                        size: 13, color: AppColors.primary),
+                    const SizedBox(width: 4),
+                    const Text('Call Recording',
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primary,
+                        )),
+                    const Spacer(),
+                    Text(
+                      _total.inSeconds > 0
+                          ? '${_fmt(_pos)} / ${_fmt(_total)}'
+                          : _fmt(_pos),
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 11,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 3,
+                    backgroundColor: AppColors.primary.withOpacity(0.15),
+                    valueColor:
+                        const AlwaysStoppedAnimation(AppColors.primary),
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  _error ??
+                      'Available for $exp more day${exp == 1 ? '' : 's'}',
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 10.5,
+                    color: _error != null
+                        ? AppColors.danger
+                        : AppColors.textHint,
+                  ),
+                ),
+              ],
             ),
-            const Icon(Icons.open_in_new_rounded,
-                size: 16, color: AppColors.textSecondary),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

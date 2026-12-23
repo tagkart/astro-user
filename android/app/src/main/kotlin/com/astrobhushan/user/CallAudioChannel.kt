@@ -31,6 +31,8 @@ object CallAudioChannel {
 
     @Volatile private var inCall = false
     @Volatile private var wantSpeaker = false
+    @Volatile private var ringActive = false
+
     private var fixes = 0 // route corrections this call (stops a tug-of-war)
     private var listener: Any? = null
     private val main = Handler(Looper.getMainLooper())
@@ -42,7 +44,25 @@ object CallAudioChannel {
                 val am = app.getSystemService(Context.AUDIO_SERVICE) as AudioManager
                 try {
                     when (call.method) {
+                        "ringAudio" -> {
+                            // Outgoing-call ring must play in the EARPIECE, not
+                            // the loudspeaker. Same routing as a live call, but
+                            // without the foreground service / route watcher.
+                            ringActive = true
+                            am.mode = AudioManager.MODE_IN_COMMUNICATION
+                            applyRoute(am) // wantSpeaker == false -> earpiece
+                            result.success(null)
+                        }
+                        "stopRingAudio" -> {
+                            ringActive = false
+                            if (!inCall) {
+                                clearRoute(am)
+                                am.mode = AudioManager.MODE_NORMAL
+                            }
+                            result.success(null)
+                        }
                         "startCall" -> {
+                            ringActive = false
                             inCall = true
                             wantSpeaker = false // every call starts on the earpiece
                             fixes = 0
@@ -63,6 +83,7 @@ object CallAudioChannel {
                         }
                         "endCall" -> {
                             inCall = false
+                            ringActive = false
                             wantSpeaker = false
                             unwatchRoute(am)
                             clearRoute(am)

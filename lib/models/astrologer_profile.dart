@@ -98,6 +98,41 @@ class AstrologerProfile {
     return raw.whereType<Map<String, dynamic>>().map(f).toList();
   }
 
+  // Fallbacks so every section of the profile screen always has content,
+  // even before the admin fills the same section in the panel.
+  static const List<ExpertiseItem> _defExpertise = [
+    ExpertiseItem(icon: 'wb_sunny', name: 'Vedic Astrology', subtitle: 'Parashari System'),
+    ExpertiseItem(icon: 'radar', name: 'KP Astrology', subtitle: 'Krishnamurti Paddhati'),
+    ExpertiseItem(icon: 'menu_book', name: 'Laal Kitab', subtitle: 'Remedial Astrology'),
+    ExpertiseItem(icon: 'home', name: 'Vastu Shastra', subtitle: 'Residential & Commercial'),
+    ExpertiseItem(icon: 'style', name: 'Tarot Reading', subtitle: 'Tarot Guidance'),
+    ExpertiseItem(icon: 'tag', name: 'Numerology', subtitle: 'Number Analysis'),
+    ExpertiseItem(icon: 'back_hand', name: 'Palmistry', subtitle: 'Palm Reading'),
+  ];
+  static const List<JourneyStep> _defJourney = [
+    JourneyStep(title: 'Astrology Education', desc: 'Formal study of Parashari and KP astrology systems.'),
+    JourneyStep(title: 'Professional Practice', desc: 'Over two decades of consultation practice across India and abroad.'),
+    JourneyStep(title: 'Specialization', desc: 'Advanced predictive work in Vedic, KP and Laal Kitab methods.'),
+  ];
+  static const List<JourneyStep> _defQualifications = [
+    JourneyStep(title: 'Academic Qualification', desc: 'BE Mechanical'),
+    JourneyStep(title: 'Professional Astrology Training', desc: 'Certified training in Vedic and KP astrology systems.'),
+  ];
+  static const List<String> _defWhyConsult = [
+    'Traditional astrology knowledge',
+    'Multiple astrology methodologies',
+    'Consultation in three languages',
+    'Transparent per-minute pricing',
+    'Personalized consultation approach',
+  ];
+  static const List<FaqItem> _defFaq = [
+    FaqItem(q: 'Which astrology systems do you practice?', a: 'Vedic, Parashari, KP and Laal Kitab, along with the other services listed on this page.'),
+    FaqItem(q: 'Can I consult in Marathi?', a: 'Yes, Marathi, Hindi and English consultations are offered.'),
+    FaqItem(q: 'How is consultation charged?', a: 'Charged per minute at the rates shown in Consultation Services.'),
+  ];
+  static String _orAbout(String v, String fallback) => v.trim().isEmpty ? fallback : v;
+  static List<T> _or<T>(List<T> v, List<T> fallback) => v.isEmpty ? fallback : v;
+
   static List<String> _strings(dynamic raw) {
     if (raw is List) return raw.map((e) => e.toString()).toList();
     if (raw is String && raw.isNotEmpty) {
@@ -119,17 +154,18 @@ class AstrologerProfile {
         languageCount: (j['language_count'] as num?)?.toInt() ?? 3,
         profilePhoto: j['profile_photo']?.toString(),
         isVerified: j['is_verified'] == true || j['is_verified'] == 1,
-        about: j['about']?.toString() ?? '',
-        expertise: _list(j['expertise'], ExpertiseItem.fromJson),
-        journey: _list(j['journey'], JourneyStep.fromJson),
-        qualifications: _list(j['qualifications'], JourneyStep.fromJson),
+        about: _orAbout(j['about']?.toString() ?? '',
+            'Astro Bhushan (Suryakant Lawange) is a Vedic astrologer with over 20 years of practice, guiding clients through astrology, Tarot and Vastu consultations in Hindi, Marathi and English.'),
+        expertise: _or(_list(j['expertise'], ExpertiseItem.fromJson), _defExpertise),
+        journey: _or(_list(j['journey'], JourneyStep.fromJson), _defJourney),
+        qualifications: _or(_list(j['qualifications'], JourneyStep.fromJson), _defQualifications),
         achievements: j['achievements']?.toString() ?? '',
         chatRate: (j['chat_rate'] as num?)?.toDouble() ?? 105,
         callRate: (j['call_rate'] as num?)?.toDouble() ?? 105,
         chatEnabled: j['chat_enabled'] == true || j['chat_enabled'] == 1,
         callEnabled: j['call_enabled'] == true || j['call_enabled'] == 1,
         isOnline: j['is_online'] == true || j['is_online'] == 1,
-        whyConsult: _strings(j['why_consult']),
-        faq: _list(j['faq'], FaqItem.fromJson),
+        whyConsult: _or(_strings(j['why_consult']), _defWhyConsult),
+        faq: _or(_list(j['faq'], FaqItem.fromJson), _defFaq),
       );
 }

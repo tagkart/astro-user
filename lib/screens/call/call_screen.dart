@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_colors.dart';
 import '../../core/constants.dart';
+import '../../widgets/blue_tick.dart';
 import '../../core/minutes_format.dart';
 import '../../providers/call_provider.dart';
 import '../../providers/home_provider.dart';
@@ -169,16 +170,12 @@ class _CallScreenState extends ConsumerState<CallScreen>
     return pulse ? ScaleTransition(scale: _pulseAnim, child: circle) : circle;
   }
 
-  Widget _title(String text, {double size = 24}) => Text(
-        text,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontFamily: 'Poppins',
-          fontSize: size,
-          fontWeight: FontWeight.w700,
-          color: Colors.white,
-        ),
-      );
+  Widget _title(String text, {double size = 24, bool verified = false}) =>
+      Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center, children: [
+        Flexible(child: Text(text, textAlign: TextAlign.center,
+          style: TextStyle(fontFamily: 'Poppins', fontSize: size, fontWeight: FontWeight.w700, color: Colors.white))),
+        if(verified)...[const SizedBox(width:5), const BlueTick(size: 18)],
+      ]);
 
   Widget _pill(String text) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
@@ -219,7 +216,7 @@ class _CallScreenState extends ConsumerState<CallScreen>
         const Spacer(),
         _avatar(name, 120, pulse: true),
         const SizedBox(height: 24),
-        _title(name),
+        _title(name, verified: ref.read(homeProvider).astrologer.isVerified),
         const SizedBox(height: 8),
         const Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -268,7 +265,7 @@ class _CallScreenState extends ConsumerState<CallScreen>
         const Spacer(),
         _avatar(name, 100),
         const SizedBox(height: 16),
-        _title(name, size: 22),
+        _title(name, size: 22, verified: ref.read(homeProvider).astrologer.isVerified),
         const SizedBox(height: 8),
         Text(
           formatCallTime(s.elapsed),

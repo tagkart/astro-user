@@ -40,6 +40,8 @@ class AstrologerInfo {
 
   /// Short title under the name, e.g. 'Vedic Astrologer' (may be empty).
   final String title;
+  /// True when the admin has verified the profile (shows the blue tick).
+  final bool isVerified;
 
   const AstrologerInfo({
     required this.name,
@@ -61,6 +63,7 @@ class AstrologerInfo {
     this.heroSlides = const [],
     this.experienceYears = 0,
     this.title = '',
+    this.isVerified = false,
   });
 
   factory AstrologerInfo.fromJson(Map<String, dynamic> json) => AstrologerInfo(
@@ -91,6 +94,7 @@ class AstrologerInfo {
                 .where((s) => s.startsWith('http'))
                 .toList()
             : const [],
+        isVerified: (json['is_verified'] as int?) == 1,
         experienceYears:
             int.tryParse('${json['experience_years'] ?? 0}') ?? 0,
         title: json['title']?.toString() ?? '',

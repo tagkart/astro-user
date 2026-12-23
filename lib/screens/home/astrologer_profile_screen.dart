@@ -10,6 +10,7 @@ import '../../core/app_text_styles.dart';
 import '../../core/constants.dart';
 import '../../models/astrologer_profile.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/chat_action_provider.dart';
 import '../../providers/home_provider.dart';
 
 // ── Colors matching the design (screenshots) ─────────────────────────────────
@@ -94,17 +95,15 @@ class _ProfileBody extends ConsumerWidget {
               const SizedBox(height: 16),
 
               // ─────────────────────────────────────────────────────────────
-              // 2. ABOUT
+              // 2. ABOUT (always shown; API/model always provides text)
               // ─────────────────────────────────────────────────────────────
-              if (p.about.isNotEmpty) ...[
-                _Section(
-                  title: 'About ${p.name}',
-                  child: Text(p.about,
-                      style: AppTextStyles.bodyMedium
-                          .copyWith(color: const Color(0xFF4A4A4A))),
-                ),
-                const SizedBox(height: 12),
-              ],
+              _Section(
+                title: 'About ${p.name}',
+                child: Text(p.about,
+                    style: AppTextStyles.bodyMedium
+                        .copyWith(color: const Color(0xFF4A4A4A))),
+              ),
+              const SizedBox(height: 12),
 
               // ─────────────────────────────────────────────────────────────
               // 3. AREAS OF EXPERTISE (2-col grid)
@@ -958,8 +957,16 @@ class _StickyBar extends ConsumerWidget {
 
   static const _orange = Color(0xFFF57C00);
 
-  void _go(BuildContext context, bool loggedIn) {
-    context.go(loggedIn ? '/chat' : '/login');
+  /// Chat -> chat page with the Start Chat sheet; Call -> chat page with the
+  /// Start Call sheet (same quick action History's "Call again" uses).
+  /// Logged out -> login first.
+  void _go(BuildContext context, WidgetRef ref, bool loggedIn, String action) {
+    if (!loggedIn) {
+      context.go('/login');
+      return;
+    }
+    ref.read(chatQuickActionProvider.notifier).state = action;
+    context.go('/chat');
   }
 
   @override
@@ -986,12 +993,8 @@ class _StickyBar extends ConsumerWidget {
           ),
         ],
       ),
-      padding: EdgeInsets.fromLTRB(
-        16,
-        10,
-        16,
-        16 + MediaQuery.of(context).padding.bottom,
-      ),
+      // Sits directly above the bottom nav bar (the nav bar owns the system inset)
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1030,7 +1033,7 @@ class _StickyBar extends ConsumerWidget {
                   rate: chatRateStr,
                   color: _orange,
                   faded: !online,
-                  onTap: () => _go(context, loggedIn),
+                  onTap: () => _go(context, ref, loggedIn, 'chat'),
                 )),
                 if (p.callEnabled) const SizedBox(width: 10),
               ],
@@ -1041,7 +1044,7 @@ class _StickyBar extends ConsumerWidget {
                   rate: callRateStr,
                   color: AppColors.success,
                   faded: !online,
-                  onTap: () => _go(context, loggedIn),
+                  onTap: () => _go(context, ref, loggedIn, 'call'),
                 )),
             ],
           ),

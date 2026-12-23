@@ -145,11 +145,27 @@ class ChatNotifier extends StateNotifier<ChatState> {
     try {
       final fresh = await ChatApi.instance
           .fetchMessages(lastId: _lastMessageId);
-      final known = state.messages.map((m) => m.id).toSet();
-      final add = fresh.where((m) => !known.contains(m.id)).toList();
-      if (add.isNotEmpty) {
-        _lastMessageId = add.last.id;
-        state = state.copyWith(messages: [...state.messages, ...add]);
+      final byId = {for (final m in state.messages) m.id: m};
+      final add = <Message>[];
+      final upgraded = <int, Message>{};
+      for (final m in fresh) {
+        final old = byId[m.id];
+        if (old == null) {
+          add.add(m);
+        } else if (old.recordingUrl == null && m.recordingUrl != null) {
+          // The call recording arrived after the call line was shown: update it
+          upgraded[m.id] = m;
+        }
+      }
+      if (add.isNotEmpty || upgraded.isNotEmpty) {
+        if (add.isNotEmpty) {
+          _lastMessageId = add.map((m) => m.id).reduce((a, b) => a > b ? a : b);
+        }
+        final merged = [
+          for (final m in state.messages) upgraded[m.id] ?? m,
+          ...add,
+        ];
+        state = state.copyWith(messages: merged);
       }
     } catch (_) {
     } finally {
