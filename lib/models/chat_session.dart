@@ -99,6 +99,48 @@ class ChatSession {
         chargedSoFar: chargedSoFar,
       );
 
+  /// Value equality: the poll only updates the screen when something changed.
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ChatSession &&
+          astrologerOnline == other.astrologerOnline &&
+          chatEnabled == other.chatEnabled &&
+          callEnabled == other.callEnabled &&
+          chatRatePerMinute == other.chatRatePerMinute &&
+          callRatePerMinute == other.callRatePerMinute &&
+          urgentChatRatePerMinute == other.urgentChatRatePerMinute &&
+          urgentCallRatePerMinute == other.urgentCallRatePerMinute &&
+          walletBalance == other.walletBalance &&
+          minBalanceToStart == other.minBalanceToStart &&
+          freeSeconds == other.freeSeconds &&
+          minMinutesSeconds == other.minMinutesSeconds &&
+          hasBirthDetails == other.hasBirthDetails &&
+          isActive == other.isActive &&
+          isWaiting == other.isWaiting &&
+          billedSeconds == other.billedSeconds &&
+          chargedSoFar == other.chargedSoFar;
+
+  @override
+  int get hashCode => Object.hash(
+        astrologerOnline,
+        chatEnabled,
+        callEnabled,
+        chatRatePerMinute,
+        callRatePerMinute,
+        urgentChatRatePerMinute,
+        urgentCallRatePerMinute,
+        walletBalance,
+        minBalanceToStart,
+        freeSeconds,
+        minMinutesSeconds,
+        hasBirthDetails,
+        isActive,
+        isWaiting,
+        billedSeconds,
+        chargedSoFar,
+      );
+
   bool get hasUrgentChat => urgentChatRatePerMinute > 0;
   bool get hasUrgentCall => urgentCallRatePerMinute > 0;
 

@@ -78,9 +78,14 @@ class HistoryNotifier extends StateNotifier<HistoryState> {
     }
   }
 
-  Future<void> fetch({String? filter}) async {
+  /// [silent]: keep the list on screen while it refreshes (no spinner), unless
+  /// there is nothing to show yet.
+  Future<void> fetch({String? filter, bool silent = false}) async {
     final f = filter ?? state.filter;
-    state = state.copyWith(isLoading: true, clearError: true, filter: f);
+    state = state.copyWith(
+        isLoading: !silent || state.records.isEmpty,
+        clearError: true,
+        filter: f);
     try {
       final type = f == 'all' ? null : f;
       final records = await HistoryApi.instance.fetch(type: type);

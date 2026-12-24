@@ -76,23 +76,41 @@ class ChatNotifier extends StateNotifier<ChatState> {
   /// Session (rates, wallet, online) and messages load separately, so a
   /// problem with one never hides the other.
   Future<void> init() async {
-    state = state.copyWith(isLoadingSession: true, clearError: true);
+    // The full-screen spinner is only for the very first load. Re-opening the
+    // chat keeps what is already on screen and refreshes it quietly.
+    state = state.copyWith(
+        isLoadingSession: state.messages.isEmpty, clearError: true);
     String? err;
     try {
       final session = await ChatApi.instance.fetchSession();
-      state = state.copyWith(session: session);
+      if (session != state.session) state = state.copyWith(session: session);
     } catch (e) {
       err = e.toString();
     }
     try {
       final messages = await ChatApi.instance.fetchMessages();
       _lastMessageId = messages.isNotEmpty ? messages.last.id : 0;
-      state = state.copyWith(messages: messages);
+      if (!_sameMessages(state.messages, messages)) {
+        state = state.copyWith(messages: messages);
+      }
     } catch (e) {
       err ??= e.toString();
     }
     state = state.copyWith(isLoadingSession: false, error: err);
     _startPolling();
+  }
+
+  /// Same list as before? Then the screen does not need to rebuild.
+  static bool _sameMessages(List<Message> a, List<Message> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].id != b[i].id ||
+          a[i].isRead != b[i].isRead ||
+          (a[i].recordingUrl != null) != (b[i].recordingUrl != null)) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /// Refresh now (e.g. back from a call: new wallet balance + call log line)
@@ -127,11 +145,12 @@ class ChatNotifier extends StateNotifier<ChatState> {
     try {
       final session = await ChatApi.instance.fetchSession();
       final wasLive = state.session.isActive || state.session.isWaiting;
-      state = state.copyWith(session: session);
+      // Only rebuild the screen when something really changed
+      if (session != state.session) state = state.copyWith(session: session);
       // Waiting → active, or the chat just ended: pull the
       // "Chat session started / ended" line right away
-      if (wasLive != (session.isActive || session.isWaiting) ||
-          session.isActive) {
+      // (The message timer already polls every 4 s: no second poll while active.)
+      if (wasLive != (session.isActive || session.isWaiting)) {
         await _pollMessages();
       }
     } catch (_) {}

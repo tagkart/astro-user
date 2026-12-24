@@ -26,7 +26,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     super.initState();
     Future.microtask(() {
       if (ref.read(isAuthenticatedProvider)) {
-        ref.read(historyProvider.notifier).fetch();
+        // Re-opening the screen refreshes quietly; the spinner is for the first load
+        final have = ref.read(historyProvider).records.isNotEmpty;
+        ref.read(historyProvider.notifier).fetch(silent: have);
       }
     });
   }
@@ -168,7 +170,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               ? RefreshIndicator(
                   color: AppColors.primary,
                   onRefresh: () =>
-                      ref.read(historyProvider.notifier).fetch(),
+                      ref.read(historyProvider.notifier).fetch(silent: true),
                   child: ListView(
                     children: const [
                       SizedBox(height: 120),
@@ -192,7 +194,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               : RefreshIndicator(
                   color: AppColors.primary,
                   onRefresh: () =>
-                      ref.read(historyProvider.notifier).fetch(),
+                      ref.read(historyProvider.notifier).fetch(silent: true),
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
                     // +1: the totals line on top

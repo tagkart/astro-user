@@ -40,6 +40,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
   bool _wasWaiting = false;
   bool _reviewBusy = false;
 
+  // Scrolling: follow new messages only while the user is at the bottom, so the
+  // list never jumps while someone reads older messages or drags a recording.
+  bool _stickToBottom = true;
+  bool _showDown = false; // "go to latest" button
+  bool _hasNew = false;   // new message arrived while scrolled up
+
   /// Birth details are asked once, before the first chat or call.
   Future<bool> _ensureBirthDetails(ChatSession session) async {
     if (session.hasBirthDetails) return true;
@@ -70,6 +76,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     WidgetsBinding.instance.addObserver(this);
     ChatPresence.screenOpen = true;
     ChatPresence.appResumed = true;
+    _scrollCtrl.addListener(_onScroll);
+    // Already-loaded messages: open straight at the latest one (no scroll animation)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _jumpToBottomSettled();
+    });
     Future.microtask(() async {
       if (ref.read(isAuthenticatedProvider)) {
         await ref.read(chatProvider.notifier).init();
@@ -108,14 +119,48 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     super.dispose();
   }
 
-  void _scrollToBottom() {
-    if (_scrollCtrl.hasClients) {
+  void _onScroll() {
+    if (!_scrollCtrl.hasClients) return;
+    final p = _scrollCtrl.position;
+    final atBottom = p.maxScrollExtent - p.pixels < 120;
+    if (atBottom != _stickToBottom || (atBottom && (_showDown || _hasNew))) {
+      setState(() {
+        _stickToBottom = atBottom;
+        _showDown = !atBottom;
+        if (atBottom) _hasNew = false;
+      });
+    }
+  }
+
+  /// Smooth scroll to the latest message. Without [force] it only follows
+  /// when the user is already at the bottom.
+  void _scrollToBottom({bool force = false}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollCtrl.hasClients) return;
+      if (!force && !_stickToBottom) return;
       _scrollCtrl.animateTo(
         _scrollCtrl.position.maxScrollExtent,
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeOut,
       );
+    });
+  }
+
+  /// Jump to the latest message and keep re-jumping for a few frames:
+  /// ListView.builder only estimates the extent of items not built yet, so a
+  /// single jump can stop in the middle of the chat.
+  void _jumpToBottomSettled() {
+    _stickToBottom = true;
+    var tries = 0;
+    void step() {
+      if (!mounted || !_scrollCtrl.hasClients) return;
+      _scrollCtrl.jumpTo(_scrollCtrl.position.maxScrollExtent);
+      if (++tries < 8) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => step());
+      }
     }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => step());
   }
 
   Future<void> _send() async {
@@ -123,7 +168,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     if (text.isEmpty) return;
     _inputCtrl.clear();
     await ref.read(chatProvider.notifier).sendText(text);
-    _scrollToBottom();
+    _scrollToBottom(force: true);
   }
 
   Future<void> _pickImage() async {
@@ -131,7 +176,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
         await _picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
     if (xFile != null) {
       await ref.read(chatProvider.notifier).sendImage(File(xFile.path));
-      _scrollToBottom();
+      _scrollToBottom(force: true);
     }
   }
 
@@ -144,7 +189,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
       await ref
           .read(chatProvider.notifier)
           .sendFile(File(result.files.single.path!));
-      _scrollToBottom();
+      _scrollToBottom(force: true);
     }
   }
 
@@ -306,6 +351,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
 
     // Error snackbar
     ref.listen<ChatState>(chatProvider, (prev, next) {
+      final prevLen = prev?.messages.length ?? 0;
+      final nextLen = next.messages.length;
+      final firstLoad = nextLen > 0 &&
+          (prevLen == 0 ||
+              ((prev?.isLoadingSession ?? false) && !next.isLoadingSession));
+      if (firstLoad) {
+        _jumpToBottomSettled();
+      } else if (nextLen > prevLen) {
+        if (_stickToBottom) {
+          _scrollToBottom();
+        } else if (!_hasNew) {
+          setState(() => _hasNew = true);
+        }
+      }
       // A running chat just ended (by the user, the astrologer or low balance):
       // ask for feedback. Wait a moment so a late poll answer cannot fool us.
       if (prev != null && prev.session.isActive && !next.session.isActive) {
@@ -324,10 +383,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
       }
     });
 
-    // Auto scroll on new messages
-    if (chat.messages.isNotEmpty) {
-      Future.microtask(_scrollToBottom);
-    }
+    // (Scrolling is decided in the listener below, only when messages change.)
 
     return Scaffold(
       body: Column(
@@ -363,19 +419,75 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
 
           // ── Messages ─────────────────────────────────────────────────
           Expanded(
-            child: chat.isLoadingSession
+            // The full-screen spinner only shows while NOTHING is loaded yet;
+            // re-opening the chat keeps the messages and refreshes quietly.
+            child: (chat.isLoadingSession && chat.messages.isEmpty)
                 ? const Center(
                     child: CircularProgressIndicator(color: AppColors.primary))
                 : Container(
                     color: AppColors.chatBg,
                     child: chat.messages.isEmpty
                         ? _EmptyState(session: session)
-                        : ListView.builder(
-                            controller: _scrollCtrl,
-                            padding: const EdgeInsets.all(12),
-                            itemCount: chat.messages.length,
-                            itemBuilder: (_, i) =>
-                                _MessageBubble(message: chat.messages[i]),
+                        : Stack(
+                            children: [
+                              ListView.builder(
+                                controller: _scrollCtrl,
+                                padding: const EdgeInsets.all(12),
+                                itemCount: chat.messages.length,
+                                itemBuilder: (_, i) => _MessageBubble(
+                                  key: ValueKey(chat.messages[i].id),
+                                  message: chat.messages[i],
+                                ),
+                              ),
+                              if (_showDown)
+                                Positioned(
+                                  right: 12,
+                                  bottom: 12,
+                                  child: GestureDetector(
+                                    onTap: () {
+                                      _stickToBottom = true;
+                                      _scrollToBottom(force: true);
+                                    },
+                                    child: Container(
+                                      width: 42,
+                                      height: 42,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.cardBg,
+                                        shape: BoxShape.circle,
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color:
+                                                Colors.black.withOpacity(0.18),
+                                            blurRadius: 8,
+                                          ),
+                                        ],
+                                      ),
+                                      child: Stack(
+                                        alignment: Alignment.center,
+                                        children: [
+                                          const Icon(
+                                              Icons.keyboard_arrow_down_rounded,
+                                              color: AppColors.primary,
+                                              size: 28),
+                                          if (_hasNew)
+                                            Positioned(
+                                              right: 9,
+                                              top: 9,
+                                              child: Container(
+                                                width: 9,
+                                                height: 9,
+                                                decoration: const BoxDecoration(
+                                                  color: AppColors.danger,
+                                                  shape: BoxShape.circle,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                   ),
           ),
@@ -1027,7 +1139,7 @@ class _InputBar extends StatelessWidget {
 // ── Message bubble ────────────────────────────────────────────────────────────
 class _MessageBubble extends StatelessWidget {
   final Message message;
-  const _MessageBubble({required this.message});
+  const _MessageBubble({super.key, required this.message});
 
   @override
   Widget build(BuildContext context) {
