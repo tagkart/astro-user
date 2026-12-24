@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../../core/app_colors.dart';
 import '../../core/constants.dart';
 import '../../widgets/blue_tick.dart';
@@ -375,36 +377,211 @@ class _CallScreenState extends ConsumerState<CallScreen>
   }
 
   // Ended / failed
+  // What kind of ending is this? Drives the icon, the title and the extra action.
+  ({IconData icon, Color color, String title, String? actionLabel, VoidCallback? action})
+      _endKind(CallState s) {
+    final m = s.endMessage.toLowerCase();
+    if (m.contains('balance') || m.contains('recharge')) {
+      return (
+        icon: Icons.account_balance_wallet_rounded,
+        color: AppColors.warning,
+        title: 'Wallet balance over',
+        actionLabel: 'Recharge wallet',
+        action: () {
+          final router = GoRouter.of(context);
+          _close();
+          router.push('/settings/recharge');
+        },
+      );
+    }
+    if (m.contains('microphone')) {
+      return (
+        icon: Icons.mic_off_rounded,
+        color: AppColors.danger,
+        title: 'Microphone is off',
+        actionLabel: 'Open Settings',
+        action: () => openAppSettings(),
+      );
+    }
+    if (m.contains('declined')) {
+      return (
+        icon: Icons.phone_disabled_rounded,
+        color: AppColors.danger,
+        title: 'Call declined',
+        actionLabel: null,
+        action: null,
+      );
+    }
+    if (m.contains('no answer')) {
+      return (
+        icon: Icons.phone_missed_rounded,
+        color: AppColors.warning,
+        title: 'No answer',
+        actionLabel: null,
+        action: null,
+      );
+    }
+    if (s.endIsError) {
+      return (
+        icon: Icons.error_outline_rounded,
+        color: AppColors.danger,
+        title: 'Call failed',
+        actionLabel: null,
+        action: null,
+      );
+    }
+    return (
+      icon: Icons.check_rounded,
+      color: AppColors.success,
+      title: 'Call ended',
+      actionLabel: null,
+      action: null,
+    );
+  }
+
+  Widget _summaryItem(String label, String value) => Expanded(
+        child: Column(
+          children: [
+            Text(value,
+                style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white)),
+            const SizedBox(height: 2),
+            Text(label,
+                style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 11,
+                    color: Colors.white.withOpacity(0.6))),
+          ],
+        ),
+      );
+
   Widget _buildEnded(CallState s, String name) {
+    final k = _endKind(s);
+    final verified = ref.read(homeProvider).astrologer.isVerified;
     return Column(
       children: [
-        const Spacer(),
-        Text(s.endIsError ? '📵' : '📞', style: const TextStyle(fontSize: 48)),
+        const Spacer(flex: 2),
+        // Astrologer photo with the result badge (tick / cross / wallet ...)
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            _avatar(name, 104),
+            Positioned(
+              right: -2,
+              bottom: -2,
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: k.color,
+                  border: Border.all(color: const Color(0xFF1A1A2E), width: 3),
+                ),
+                child: Icon(k.icon, color: Colors.white, size: 19),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 22),
+        _title(name, size: 17, verified: verified),
         const SizedBox(height: 16),
-        _title(s.endIsError ? 'Call failed' : name, size: 22),
-        const SizedBox(height: 10),
+        Text(
+          k.title,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontFamily: 'Poppins',
+            fontSize: 26,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
+        ),
+        const SizedBox(height: 8),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
+          padding: const EdgeInsets.symmetric(horizontal: 36),
           child: Text(
             s.endMessage,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-                fontFamily: 'Poppins', fontSize: 14, color: Colors.white70),
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 13.5,
+              height: 1.5,
+              color: Colors.white.withOpacity(0.72),
+            ),
           ),
         ),
         if (s.elapsed > 0) ...[
-          const SizedBox(height: 14),
-          _pill(
-              'Duration ${formatCallTime(s.elapsed)} · Charged ₹${s.liveCharge.toStringAsFixed(2)}'),
+          const SizedBox(height: 22),
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 28),
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white.withOpacity(0.1)),
+            ),
+            child: Row(
+              children: [
+                _summaryItem('Duration', formatCallTime(s.elapsed)),
+                Container(
+                    width: 1,
+                    height: 34,
+                    color: Colors.white.withOpacity(0.15)),
+                _summaryItem(
+                    'Charged', '₹${s.liveCharge.toStringAsFixed(2)}'),
+              ],
+            ),
+          ),
         ],
-        const Spacer(),
-        TextButton(
-          onPressed: _close,
-          child: const Text('Close',
-              style: TextStyle(
-                  fontFamily: 'Poppins', fontSize: 15, color: Colors.white)),
+        const Spacer(flex: 3),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (k.actionLabel != null && k.action != null) ...[
+                ElevatedButton(
+                  onPressed: k.action,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: k.color,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(28)),
+                    textStyle: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700),
+                  ),
+                  child: Text(k.actionLabel!),
+                ),
+                const SizedBox(height: 10),
+              ],
+              ElevatedButton(
+                onPressed: _close,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: k.actionLabel != null
+                      ? Colors.white.withOpacity(0.12)
+                      : AppColors.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(28)),
+                  textStyle: const TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700),
+                ),
+                child: const Text('Close'),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 40),
+        const SizedBox(height: 36),
       ],
     );
   }
