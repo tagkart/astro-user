@@ -1,6 +1,4 @@
-import 'dart:async';
 import 'dart:io';
-import 'package:audioplayers/audioplayers.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +18,7 @@ import '../../providers/home_provider.dart';
 import '../../core/constants.dart';
 import '../../core/minutes_format.dart';
 import '../../widgets/blue_tick.dart';
+import '../../widgets/recording_player.dart';
 import '../../providers/call_provider.dart';
 import '../../providers/chat_action_provider.dart';
 import 'birth_details_sheet.dart';
@@ -1749,194 +1748,17 @@ class _BalanceStrip extends StatelessWidget {
   }
 }
 
-// ── Call Recording Player ─────────────────────────────────────────────────────
-/// In-app, stream-only player under the "Audio call ended" line. The URL is a
-/// signed, expiring link from the server; the file is never offered for
-/// download or opened in an external browser.
-class _RecordingPlayer extends StatefulWidget {
+// -- Call recording under the call line: the shared seekable player ---------
+class _RecordingPlayer extends StatelessWidget {
   final Message message;
   const _RecordingPlayer({required this.message});
 
   @override
-  State<_RecordingPlayer> createState() => _RecordingPlayerState();
-}
-
-class _RecordingPlayerState extends State<_RecordingPlayer> {
-  final AudioPlayer _player = AudioPlayer();
-  PlayerState _state = PlayerState.stopped;
-  Duration _pos = Duration.zero;
-  Duration _total = Duration.zero;
-  bool _loading = false;
-  String? _error;
-  final List<StreamSubscription> _subs = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _total = Duration(seconds: widget.message.recordingDuration);
-    _subs.add(_player.onPlayerStateChanged.listen((s) {
-      if (mounted) setState(() => _state = s);
-    }));
-    _subs.add(_player.onPositionChanged.listen((p) {
-      if (mounted) setState(() => _pos = p);
-    }));
-    _subs.add(_player.onDurationChanged.listen((d) {
-      if (mounted && d.inMilliseconds > 0) setState(() => _total = d);
-    }));
-    _subs.add(_player.onPlayerComplete.listen((_) {
-      if (mounted) setState(() => _pos = Duration.zero);
-    }));
-  }
-
-  @override
-  void dispose() {
-    for (final s in _subs) {
-      s.cancel();
-    }
-    _player.dispose();
-    super.dispose();
-  }
-
-  Future<void> _toggle() async {
-    if (_state == PlayerState.playing) {
-      await _player.pause();
-      return;
-    }
-    final url = widget.message.recordingUrl;
-    if (url == null || url.isEmpty) return;
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      if (_state == PlayerState.paused) {
-        await _player.resume();
-      } else {
-        await _player.play(UrlSource(url));
-      }
-    } catch (_) {
-      if (mounted) setState(() => _error = 'Could not play. Try again.');
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  String _fmt(Duration d) {
-    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return '$m:$s';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final exp = widget.message.recordingExpiresIn;
-    final playing = _state == PlayerState.playing;
-    final progress = (_total.inMilliseconds > 0)
-        ? (_pos.inMilliseconds / _total.inMilliseconds).clamp(0.0, 1.0)
-        : 0.0;
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 32),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.primaryLight,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.primary.withOpacity(0.2)),
-      ),
-      child: Row(
-        children: [
-          GestureDetector(
-            onTap: _loading ? null : _toggle,
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: const BoxDecoration(
-                color: AppColors.primary,
-                shape: BoxShape.circle,
-              ),
-              child: _loading
-                  ? const Padding(
-                      padding: EdgeInsets.all(9),
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white),
-                    )
-                  : Icon(
-                      playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                      color: Colors.white,
-                      size: 22),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.mic_rounded,
-                        size: 13, color: AppColors.primary),
-                    const SizedBox(width: 4),
-                    const Text('Call Recording',
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.primary,
-                        )),
-                    const Spacer(),
-                    Text(
-                      _total.inSeconds > 0
-                          ? '${_fmt(_pos)} / ${_fmt(_total)}'
-                          : _fmt(_pos),
-                      style: const TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 11,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 3,
-                    backgroundColor: AppColors.primary.withOpacity(0.15),
-                    valueColor:
-                        const AlwaysStoppedAnimation(AppColors.primary),
-                  ),
-                ),
-                const SizedBox(height: 3),
-                if (widget.message.recordingTime.isNotEmpty && _error == null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 2),
-                    child: Text(
-                      widget.message.recordingTime,
-                      style: const TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                Text(
-                  _error ??
-                      'Available for $exp more day${exp == 1 ? '' : 's'}',
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 10.5,
-                    color: _error != null
-                        ? AppColors.danger
-                        : AppColors.textHint,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => RecordingPlayer(
+        url: message.recordingUrl ?? '',
+        durationSec: message.recordingDuration,
+        expiresInDays: message.recordingExpiresIn,
+        timeLabel: message.recordingTime,
+        margin: const EdgeInsets.symmetric(horizontal: 24),
+      );
 }

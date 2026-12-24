@@ -7,6 +7,7 @@ import '../../models/history_record.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/chat_action_provider.dart';
 import '../../providers/history_provider.dart';
+import '../../widgets/recording_player.dart';
 
 // Same colours as the Chat screen buttons: Chat orange, Call green
 const _chatColor = Color(0xFFF57C00);
@@ -37,6 +38,36 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     context.go('/chat');
   }
 
+  /// Clear ONLY the call history ('audio') or ONLY the chat history ('chat').
+  Future<void> _confirmClear(String kind) async {
+    final isCall = kind == 'audio';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(isCall ? 'Clear call history?' : 'Clear chat history?'),
+        content: Text(isCall
+            ? 'Your call history and its call recordings will be removed from your side only. Chat history stays.'
+            : 'Your chat history will be removed from your side only. Call history and recordings stay.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Clear',
+                  style: TextStyle(color: AppColors.danger))),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final done = await ref.read(historyProvider.notifier).clearType(kind);
+    if (done && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(isCall ? 'Call history cleared' : 'Chat history cleared'),
+      ));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isAuthenticated = ref.watch(isAuthenticatedProvider);
@@ -65,31 +96,29 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       appBar: AppBar(
         title: const Text('History'),
         actions: [
-          IconButton(
+          // Two separate options: call history and chat history
+          PopupMenuButton<String>(
             tooltip: 'Clear history',
             icon: const Icon(Icons.delete_sweep_outlined),
-            onPressed: () async {
-              final ok = await showDialog<bool>(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text('Clear history?'),
-                  content: const Text(
-                      'Your call and chat history will be removed from your side only.'),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.pop(ctx, false),
-                        child: const Text('Cancel')),
-                    TextButton(
-                        onPressed: () => Navigator.pop(ctx, true),
-                        child: const Text('Clear',
-                            style: TextStyle(color: AppColors.danger))),
-                  ],
-                ),
-              );
-              if (ok == true) {
-                await ref.read(historyProvider.notifier).clearAll();
-              }
-            },
+            onSelected: _confirmClear,
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'audio',
+                child: Row(children: [
+                  Icon(Icons.phone_in_talk_rounded, size: 18, color: _callColor),
+                  SizedBox(width: 10),
+                  Text('Clear call history'),
+                ]),
+              ),
+              PopupMenuItem(
+                value: 'chat',
+                child: Row(children: [
+                  Icon(Icons.chat_bubble_rounded, size: 18, color: _chatColor),
+                  SizedBox(width: 10),
+                  Text('Clear chat history'),
+                ]),
+              ),
+            ],
           ),
         ],
         // One slim line: All · Call · Chat (icons only for call and chat)
@@ -364,6 +393,16 @@ class _HistoryCard extends StatelessWidget {
             ],
           ],
 
+          // Call recording: right above "Call again"
+          if (r.hasRecording) ...[
+            const SizedBox(height: 12),
+            RecordingPlayer(
+              url: r.recordingUrl!,
+              durationSec: r.recordingDuration,
+              expiresInDays: r.recordingExpiresIn,
+              timeLabel: r.recordingTime,
+            ),
+          ],
           // ── Bottom: rate + again ───────────────────────────────────────
           const SizedBox(height: 12),
           Row(

@@ -10,6 +10,12 @@ class HistoryApi {
     await ApiClient.instance.post('/clear_history.php');
   }
 
+  /// Clear ONLY the call history ('audio') or ONLY the chat history ('chat').
+  /// User side only; the admin keeps every record.
+  Future<void> clear(String type) async {
+    await ApiClient.instance.post('/clear_history.php', data: {'type': type});
+  }
+
   /// Fetch consultation history — calls and chat sessions
   /// with time + price deducted (like the website user section).
   /// [type] filter: null = all, 'audio' = calls, 'chat' = chats

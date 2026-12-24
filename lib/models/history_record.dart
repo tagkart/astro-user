@@ -17,6 +17,11 @@ class HistoryRecord {
   final int freeSeconds;     // free time (first minute / new-user offer)
   final int minutesSeconds;  // from the Minutes wallet
   final int paidSeconds;     // from wallet money, at the per-minute rate
+  /// Call recording of this call (signed stream link, 30 days). Null = none.
+  final String? recordingUrl;
+  final int recordingDuration;   // seconds (0 = read from the file)
+  final int recordingExpiresIn;  // days left
+  final String recordingTime;    // "24 Dec, 02:41 AM â€“ 02:42 AM"
 
   const HistoryRecord({
     required this.id,
@@ -32,6 +37,10 @@ class HistoryRecord {
     this.freeSeconds = 0,
     this.minutesSeconds = 0,
     this.paidSeconds = 0,
+    this.recordingUrl,
+    this.recordingDuration = 0,
+    this.recordingExpiresIn = 0,
+    this.recordingTime = '',
   });
 
   static int _int(dynamic v, [int fallback = 0]) =>
@@ -56,11 +65,21 @@ class HistoryRecord {
         freeSeconds: _int(j['free_seconds']),
         minutesSeconds: _int(j['minutes_seconds']),
         paidSeconds: _int(j['paid_seconds']),
+        recordingUrl: (j['recording_url']?.toString().isNotEmpty ?? false)
+            ? j['recording_url'].toString()
+            : null,
+        recordingDuration: _int(j['recording_duration']),
+        recordingExpiresIn: _int(j['recording_expires']),
+        recordingTime: j['recording_time']?.toString() ?? '',
       );
 
   bool get isCall => type == 'audio';
   bool get isChat => type == 'chat';
   bool get isMissed => status == 'missed' || status == 'declined';
+
+  /// A call recording that can still be played.
+  bool get hasRecording =>
+      isCall && recordingUrl != null && recordingExpiresIn > 0;
 
   /// The server sent the free / Minutes / paid split.
   bool get hasBreakdown => durationSeconds >= 0;

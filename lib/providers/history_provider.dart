@@ -62,6 +62,22 @@ class HistoryNotifier extends StateNotifier<HistoryState> {
     }
   }
 
+  /// Clear only the call history ('audio') or only the chat history ('chat').
+  Future<bool> clearType(String kind) async {
+    try {
+      await HistoryApi.instance.clear(kind);
+      // Drop the cleared kind from the list; the other kind stays.
+      final keep = state.records
+          .where((r) => kind == 'audio' ? r.isChat : !r.isChat)
+          .toList();
+      state = state.copyWith(records: keep);
+      return true;
+    } catch (e) {
+      state = state.copyWith(error: e.toString());
+      return false;
+    }
+  }
+
   Future<void> fetch({String? filter}) async {
     final f = filter ?? state.filter;
     state = state.copyWith(isLoading: true, clearError: true, filter: f);
