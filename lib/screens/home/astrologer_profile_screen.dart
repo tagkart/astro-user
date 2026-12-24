@@ -278,7 +278,7 @@ class _HeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 60, 20, 24),
+      padding: const EdgeInsets.fromLTRB(10, 60, 10, 24),
       decoration: const BoxDecoration(
         color: _navy,
         borderRadius: BorderRadius.only(
@@ -327,10 +327,20 @@ class _HeroCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           // Name
-          Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
-            Text(p.name, style: const TextStyle(fontFamily: 'Poppins', fontSize: 22, fontWeight: FontWeight.w800, color: _gold)),
-            if(p.isVerified)...[const SizedBox(width: 6), const BlueTick(size: 20)],
-          ]),
+          SizedBox(
+            width: double.infinity,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
+                Text(p.name, maxLines: 1, style: const TextStyle(fontFamily: 'Poppins', fontSize: 17, fontWeight: FontWeight.w800, color: _gold)),
+                if(p.isVerified)...[const SizedBox(width: 5), const BlueTick(size: 17)],
+              ]),
+            ),
+          ),
+          // Everything below keeps its old 20 px side spacing (10 + 10)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Column(children: [
           if (p.fullName.isNotEmpty) ...[
             const SizedBox(height: 2),
             Text(p.fullName,
@@ -386,6 +396,8 @@ class _HeroCard extends StatelessWidget {
                   value: '${p.languageCount}',
                   label: 'Languages'),
             ],
+          ),
+            ]),
           ),
         ],
       ),
